@@ -1,5 +1,7 @@
 const fs = require('fs');
 const path = require('path');
+// Keep translations outside the persistent config volume so existing installs see them too.
+const zh = require('./zh-CN.json');
 
 const CONFIG_DIR = process.env.MANAGER_CONFIG_DIR || path.join(__dirname, '..', 'config');
 const DATA_DIR = process.env.MANAGER_DATA_DIR || path.join(__dirname, '..', 'data');
@@ -20,11 +22,25 @@ function saveServers(data) {
 }
 
 function loadSchema() {
-  return readJson('settings-schema.json');
+  const schema = readJson('settings-schema.json');
+  schema.categories = schema.categories.map((key) => zh.categories[key] || key);
+  for (const setting of schema.settings) {
+    setting.category = zh.categories[setting.category] || setting.category;
+    const text = zh.settings[setting.env];
+    if (text) Object.assign(setting, text);
+  }
+  return schema;
 }
 
 function loadCannedMessages() {
-  return readJson('canned-messages.json');
+  const messages = readJson('canned-messages.json');
+  // Translate only bundled defaults, leaving user-authored messages on disk intact.
+  for (const key of ['announcements', 'rebootCountdown', 'rebootComplete']) {
+    if (Array.isArray(messages[key])) {
+      messages[key] = messages[key].map((msg) => Object.hasOwn(zh.messages, msg) ? zh.messages[msg] : msg);
+    }
+  }
+  return messages;
 }
 
 function saveCannedMessages(msgs) {
@@ -33,7 +49,7 @@ function saveCannedMessages(msgs) {
 
 function getServer(id) {
   const s = loadServers().servers.find((x) => x.id === id);
-  if (!s) { const e = new Error(`Unknown server: ${id}`); e.status = 404; throw e; }
+  if (!s) { const e = new Error(`找不到服务器 ${id}`); e.status = 404; throw e; }
   return s;
 }
 

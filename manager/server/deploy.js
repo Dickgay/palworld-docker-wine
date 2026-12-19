@@ -38,12 +38,19 @@ function step(job, name) {
   };
 }
 
+const statusLabels = {
+  created: '已创建', restarting: '正在重启', running: '运行中', removing: '正在移除',
+  paused: '已暂停', exited: '已退出', dead: '异常终止', missing: '未找到容器',
+  none: '未配置', starting: '启动中', healthy: '正常', unhealthy: '异常',
+};
+function statusText(value) { return statusLabels[value] || value; }
+
 function fmtCountdown(sec) {
   if (sec >= 60) {
     const m = Math.round(sec / 60);
-    return `${m} minute${m === 1 ? '' : 's'}`;
+    return `${m} 分钟`;
   }
-  return `${sec} seconds`;
+  return `${sec} 秒`;
 }
 
 /**
@@ -61,7 +68,7 @@ async function startDeploy(server, opts) {
   const {
     updates = {},           // { ENV: value|null }
     countdownSeconds = 60,
-    message = 'SERVER RESTART in {time} — settings update incoming!',
+    message = '服务器将在 {time}后重启并应用新设置！',
     completeMessage = null,
     reboot = true,
   } = opts;
@@ -79,7 +86,7 @@ async function startDeploy(server, opts) {
 
       // --- announce countdown -------------------------------------------
       if (reboot && countdownSeconds > 0 && wasRunning) {
-        const st = step(job, `Announce countdown (${fmtCountdown(countdownSeconds)})`);
+        const st = step(job, `发送重启倒计时公告（${fmtCountdown(countdownSeconds)}）`);
         try {
           const api = new PalApi(server);
           const marks = [countdownSeconds, 60, 30, 10]
@@ -88,35 +95,35 @@ async function startDeploy(server, opts) {
           for (let i = 0; i < marks.length; i++) {
             const msg = message.replace(/\{time\}/g, fmtCountdown(marks[i]));
             await api.announce(msg);
-            st.note(`announced at T-${fmtCountdown(marks[i])}`);
+            st.note(`已发送倒计时公告，距离重启还有 ${fmtCountdown(marks[i])}`);
             const next = marks[i + 1] ?? 0;
             await sleep((marks[i] - next) * 1000);
           }
-          st.ok(`${marks.length} announcement(s) sent`);
+          st.ok(`已发送 ${marks.length} 条公告`);
         } catch (e) {
-          st.warn(`announcements failed (${e.message}) — continuing`);
+          st.warn(`发送公告失败（${e.message}），继续部署`);
         }
       }
 
       // --- save world ---------------------------------------------------
       if (reboot && wasRunning) {
-        const st = step(job, 'Save world');
+        const st = step(job, '保存世界');
         try { await new PalApi(server).save(); st.ok(); }
-        catch (e) { st.warn(`REST save failed (${e.message}) — image also saves on graceful stop`); }
+        catch (e) { st.warn(`通过 REST API 存档失败（${e.message}），容器正常停止时还会自动存档`); }
       }
 
       // --- write compose ------------------------------------------------
       if (hasUpdates) {
-        const st = step(job, 'Update docker-compose.yml');
+        const st = step(job, '更新 docker-compose.yml');
         // Old effective port values, read before the env update, drive the
         // port-mapping cutover below.
         const oldEnv = readEnv(server.composeFile, server.serviceName);
         const backup = updateEnv(server.composeFile, server.serviceName, normalized);
-        st.ok(`${Object.keys(normalized).length} setting(s) written, backup: ${backup.split('/').pop()}`);
+        st.ok(`已写入 ${Object.keys(normalized).length} 项设置，备份文件为 ${backup.split('/').pop()}`);
 
         // --- port cutover: keep `ports:` mappings in step with the envs ---
         if ('PUBLIC_PORT' in normalized || 'QUERY_PORT' in normalized) {
-          const st2 = step(job, 'Sync compose port mappings');
+          const st2 = step(job, '同步 Compose 端口映射');
           try {
             const cut = {};
             if ('PUBLIC_PORT' in normalized && normalized.PUBLIC_PORT != null) {
@@ -132,41 +139,41 @@ async function startDeploy(server, opts) {
               const entry = data.servers.find((x) => x.id === server.id);
               if (entry && entry.gamePort) { entry.gamePort = cut.gamePort.new; saveServers(data); }
             }
-            st2.ok(rewrites.length ? rewrites.join(', ') : 'mappings already match — nothing to rewrite');
+            st2.ok(rewrites.length ? rewrites.join(', ') : '端口映射已匹配，无需更改');
           } catch (e) {
-            st2.warn(`could not sync port mappings (${e.message}) — update the ports: section manually`);
+            st2.warn(`同步端口映射失败（${e.message}），请手动更新 ports 配置`);
           }
         }
       }
 
       if (reboot) {
         // --- recreate / start -------------------------------------------
-        const st = step(job, wasRunning ? 'Recreate container' : 'Start container');
+        const st = step(job, wasRunning ? '重建容器' : '启动容器');
         await dockerctl.composeUp(server, !hasUpdates); // env change triggers recreate on its own
         st.ok();
 
         // --- wait for healthy -------------------------------------------
-        const st2 = step(job, 'Wait for server online');
+        const st2 = step(job, '等待服务器上线');
         const deadline = Date.now() + 15 * 60 * 1000;
         let online = false;
         while (Date.now() < deadline) {
           await sleep(5000);
           const state = await dockerctl.containerState(server.containerName);
-          st2.note(`container: ${state.status}/${state.health}`);
+          st2.note(`容器状态为 ${statusText(state.status)}，健康检查为 ${statusText(state.health)}`);
           if (state.status === 'running') {
             try { await new PalApi(server).info(); online = true; break; } catch { /* not up yet */ }
           }
           if (state.status === 'exited' || state.status === 'dead') {
-            throw new Error(`container ${state.status} during startup — check logs`);
+            throw new Error(`启动过程中容器状态变为“${statusText(state.status)}”，请检查日志`);
           }
         }
-        if (!online) throw new Error('server did not come online within 15 minutes');
-        st2.ok('REST API responding');
+        if (!online) throw new Error('等待 15 分钟后服务器仍未上线');
+        st2.ok('REST API 响应正常');
       }
 
       // --- validate -----------------------------------------------------
       if (hasUpdates && reboot) {
-        const st = step(job, 'Validate applied settings');
+        const st = step(job, '核对已应用的设置');
         try {
           const live = await new PalApi(server).settings();
           const results = compareWithLive(normalized, live);
@@ -176,16 +183,16 @@ async function startDeploy(server, opts) {
           } catch { /* container env unavailable */ }
           job.validation = results;
           const bad = results.filter((r) => r.ok === false);
-          if (bad.length) st.warn(`${bad.length} setting(s) mismatch: ${bad.map((b) => b.iniKey).join(', ')}`);
-          else st.ok(`${results.length} setting(s) verified against live server`);
+          if (bad.length) st.warn(`有 ${bad.length} 项设置不匹配，涉及 ${bad.map((b) => b.iniKey).join(', ')}`);
+          else st.ok(`已核对服务器上的 ${results.length} 项设置`);
         } catch (e) {
-          st.warn(`could not validate (${e.message})`);
+          st.warn(`无法校验设置（${e.message}）`);
         }
       }
 
       // --- completion announcement -------------------------------------
       if (reboot && completeMessage) {
-        const st = step(job, 'Completion announcement');
+        const st = step(job, '发送部署完成公告');
         try { await new PalApi(server).announce(completeMessage); st.ok(); }
         catch (e) { st.warn(e.message); }
       }

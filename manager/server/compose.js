@@ -16,7 +16,7 @@ function loadDoc(composeFile) {
 
 function envNode(doc, serviceName) {
   const node = doc.getIn(['services', serviceName, 'environment']);
-  if (!node) throw new Error(`No environment block for service "${serviceName}"`);
+  if (!node) throw new Error(`服务“${serviceName}”缺少 environment 配置`);
   return node;
 }
 
@@ -88,7 +88,7 @@ function syncPorts(composeFile, serviceName, { gamePort, queryPort } = {}) {
   const text = fs.readFileSync(composeFile, 'utf8');
   const doc = YAML.parseDocument(text);
   const node = doc.getIn(['services', serviceName, 'ports']);
-  if (!node || !YAML.isSeq(node)) throw new Error(`No ports list for service "${serviceName}"`);
+  if (!node || !YAML.isSeq(node)) throw new Error(`服务“${serviceName}”缺少 ports 映射列表`);
 
   const parse = (s) => {
     const m = String(s).match(/^(\d+):(\d+)(?:\/(udp|tcp))?$/);

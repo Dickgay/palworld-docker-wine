@@ -20,7 +20,7 @@ class PalApi {
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) throw new Error(`Palworld API ${method} ${p} -> HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`帕鲁 API 请求失败，${method} ${p} 返回 HTTP ${res.status}`);
     const text = await res.text();
     try { return text ? JSON.parse(text) : {}; } catch { return { raw: text }; }
   }
@@ -30,8 +30,8 @@ class PalApi {
   players() { return this.req('GET', '/v1/api/players'); }
   settings() { return this.req('GET', '/v1/api/settings'); }
   announce(message) { return this.req('POST', '/v1/api/announce', { message }); }
-  kick(userid, message = 'You were kicked by an admin.') { return this.req('POST', '/v1/api/kick', { userid, message }); }
-  ban(userid, message = 'You were banned by an admin.') { return this.req('POST', '/v1/api/ban', { userid, message }); }
+  kick(userid, message = '你已被管理员踢出服务器。') { return this.req('POST', '/v1/api/kick', { userid, message }); }
+  ban(userid, message = '你已被管理员封禁。') { return this.req('POST', '/v1/api/ban', { userid, message }); }
   unban(userid) { return this.req('POST', '/v1/api/unban', { userid }); }
   save() { return this.req('POST', '/v1/api/save', undefined, 60000); }
   shutdown(waittime, message) { return this.req('POST', '/v1/api/shutdown', { waittime, message }); }

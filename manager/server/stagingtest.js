@@ -71,7 +71,7 @@ function composeYaml() {
     `      - "${QUERY_PORT}:${QUERY_PORT}/udp"`,
     `      - "${REST_PORT}:${REST_INTERNAL}/tcp"`,
     `    environment:`,
-    `      SERVER_NAME: "STAGING mod test"`,
+    `      SERVER_NAME: "模组测试服"`,
     `      ADMIN_PASSWORD: "${ADMIN}"`,
     `      COMMUNITY: "False"`,       // never advertised
     `      REST_API_ENABLED: "True"`,
@@ -113,72 +113,72 @@ async function containerAlive() {
 
 async function runTest(server) {
   try {
-    step('Cleaning up any previous staging instance');
+    step('清理上次的测试实例');
     await teardown();
 
-    step('Flushing the production world save');
+    step('将正式服的世界存档写入磁盘');
     // best-effort; prod may be paused/offline
     await docker(['exec', server.containerName, 'sh', '-c',
       `curl -sf -m 30 -u admin:"$REST_ADMIN" -X POST http://127.0.0.1:8212/v1/api/save || true`], { timeoutMs: 40000 }).catch(() => {});
 
     const prodVol = await prodVolumeName(server);
-    if (!prodVol) throw new Error('could not resolve the production /palworld volume');
+    if (!prodVol) throw new Error('无法识别正式服挂载到 /palworld 的数据卷');
 
-    step('Creating throwaway volume');
+    step('创建临时数据卷');
     await docker(['volume', 'create', VOLUME], { timeoutMs: 60000 });
 
-    step(`Cloning game install + world save + mods from ${prodVol} (this takes a few minutes)`);
+    step(`正在从 ${prodVol} 复制游戏文件、世界存档和模组，可能需要几分钟`);
     // reuse the game image (has coreutils); override entrypoint so it just copies
     const seed = await docker(['run', '--rm', '-u', '0',
       '-v', `${prodVol}:/src:ro`, '-v', `${VOLUME}:/dst`,
       '--entrypoint', 'sh', IMAGE, '-c', 'cp -a /src/. /dst/'], { timeoutMs: 20 * 60 * 1000 });
-    if (seed.code !== 0) throw new Error(`volume clone failed: ${seed.out.split('\n').filter(Boolean).slice(-2).join(' | ')}`);
+    if (seed.code !== 0) throw new Error(`复制数据卷失败，${seed.out.split('\n').filter(Boolean).slice(-2).join(' | ')}`);
 
-    step('Enabling mods in the copy (clearing safe-mode marker; entrypoint will un-stash on boot)');
+    step('清除副本的安全模式标记，测试服启动时将恢复并启用模组');
     await docker(['run', '--rm', '-u', '0', '-v', `${VOLUME}:/palworld`, '--entrypoint', 'sh', IMAGE, '-c',
       'rm -f /palworld/.mods_safe_mode'], { timeoutMs: 120000 });
 
-    step('Writing staging compose + booting the instance');
+    step('写入 Compose 配置并启动测试服');
     fs.mkdirSync(STACK_DIR, { recursive: true });
     fs.writeFileSync(COMPOSE_FILE, composeYaml());
     const up = await docker(['compose', '-p', PROJECT, '-f', COMPOSE_FILE, 'up', '-d'], { timeoutMs: 120000 });
-    if (up.code !== 0) throw new Error(`compose up failed: ${up.out.split('\n').filter(Boolean).slice(-2).join(' | ')}`);
+    if (up.code !== 0) throw new Error(`通过 Compose 启动测试服失败，${up.out.split('\n').filter(Boolean).slice(-2).join(' | ')}`);
 
-    step('Waiting for the modded server to come online (REST API)…');
+    step('正在等待加载模组的测试服上线并响应 REST API 请求…');
     const deadline = Date.now() + REST_TIMEOUT_MS;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, POLL_MS));
       if (!(await containerAlive())) {
         // it exited on its own (crash) — that's a fail
         job.verdict = 'fail';
-        step('❌ Staging instance exited before binding — the mods do not launch on this build.');
+        step('❌ 测试服在开始监听端口前退出，当前游戏版本未能加载这些模组。');
         break;
       }
       if (await restUp()) {
         job.verdict = 'pass';
-        step('✅ REST API is up — the current mods LAUNCH on this build. Safe to restore on production.');
+        step('✅ REST API 响应正常，当前游戏版本能加载这些模组，可以在正式服恢复使用。');
         break;
       }
     }
     if (!job.verdict) {
       job.verdict = 'fail';
-      step(`❌ No REST API within ${Math.round(REST_TIMEOUT_MS / 60000)} min — the mods still hang world load on this build.`);
+      step(`❌ 等待 ${Math.round(REST_TIMEOUT_MS / 60000)} 分钟后 REST API 仍未响应，模组可能导致世界加载卡住。`);
     }
   } catch (e) {
     job.error = e.message || String(e);
     job.verdict = 'error';
-    step(`⚠️ Test error: ${job.error}`);
+    step(`⚠️ 测试出错，${job.error}`);
   } finally {
-    step('Tearing down the staging instance');
+    step('清理测试服');
     await teardown();
     job.running = false;
     job.finishedAt = now();
-    step('Done.');
+    step('测试结束。');
   }
 }
 
 function startTest(server) {
-  if (job && job.running) { const e = new Error('a mod test is already running'); e.status = 409; throw e; }
+  if (job && job.running) { const e = new Error('已有模组测试正在运行'); e.status = 409; throw e; }
   job = { id: `test-${Date.now()}`, phase: 'starting', steps: [], verdict: null, running: true, startedAt: now(), finishedAt: null, error: null, serverId: server.id };
   runTest(server); // fire-and-forget; polled via status()
   return { id: job.id, running: true };

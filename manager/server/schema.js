@@ -21,23 +21,23 @@ function coerce(setting, raw) {
 /** Validate one value against its schema entry. Returns error string or null. */
 function validateValue(setting, value) {
   if (setting.type === 'boolean') {
-    if (typeof value !== 'boolean' && !/^(true|false)$/i.test(String(value))) return 'must be true or false';
+    if (typeof value !== 'boolean' && !/^(true|false)$/i.test(String(value))) return '必须为 true 或 false';
     return null;
   }
   if (setting.type === 'enum') {
-    if (!setting.enum.includes(String(value))) return `must be one of: ${setting.enum.join(', ')}`;
+    if (!setting.enum.includes(String(value))) return `必须为以下值之一，${setting.enum.join(', ')}`;
     return null;
   }
   if (setting.type === 'integer' || setting.type === 'number') {
     const n = Number(value);
-    if (!Number.isFinite(n)) return 'must be a number';
-    if (setting.type === 'integer' && !Number.isInteger(n)) return 'must be an integer';
-    if (setting.min !== undefined && n < setting.min) return `below minimum (${setting.min})`;
-    if (setting.max !== undefined && n > setting.max) return `above maximum (${setting.max})`;
+    if (!Number.isFinite(n)) return '必须是数字';
+    if (setting.type === 'integer' && !Number.isInteger(n)) return '必须是整数';
+    if (setting.min !== undefined && n < setting.min) return `不能低于最小值 (${setting.min})`;
+    if (setting.max !== undefined && n > setting.max) return `不能高于最大值 (${setting.max})`;
     return null;
   }
   if (setting.pattern && !new RegExp(setting.pattern).test(String(value))) {
-    return setting.patternHint || `must match ${setting.pattern}`;
+    return setting.patternHint || `必须匹配格式 ${setting.pattern}`;
   }
   return null;
 }
@@ -54,7 +54,7 @@ function validateUpdates(updates, server = null) {
   const normalized = {};
   for (const [env, value] of Object.entries(updates)) {
     const setting = map[env];
-    if (!setting) { errors.push(`${env}: unknown setting`); continue; }
+    if (!setting) { errors.push(`${env}: 未知设置项`); continue; }
     if (value === null) { normalized[env] = null; continue; } // remove -> image default
     const err = validateValue(setting, value);
     if (err) { errors.push(`${env}: ${err}`); continue; }
@@ -83,7 +83,7 @@ function validateUpdates(updates, server = null) {
         if (!req || value !== true) continue;
         for (const [dep, want] of Object.entries(req)) {
           if (String(effective[dep]) !== String(want)) {
-            errors.push(`${env}: requires ${dep}=${want} (currently ${effective[dep]}) — enable it in the same deploy`);
+            errors.push(`${env}: 依赖 ${dep}=${want}（当前为 ${effective[dep]}），请在本次部署中一并启用`);
           }
         }
       }
@@ -91,7 +91,7 @@ function validateUpdates(updates, server = null) {
   }
 
   if (errors.length) {
-    const e = new Error('Validation failed: ' + errors.join('; '));
+    const e = new Error('验证失败，' + errors.join('; '));
     e.status = 400;
     e.details = errors;
     throw e;
@@ -143,7 +143,7 @@ function mergedSettings(server, runningEnv = null) {
   // If settings generation is disabled, env-based settings silently stop applying:
   // https://github.com/thijsvanloef/palworld-server-docker#editing-server-settings
   if (/^true$/i.test(String(env.DISABLE_GENERATE_SETTINGS || ''))) {
-    warnings.push('DISABLE_GENERATE_SETTINGS=true is set in the compose file — environment variables are NOT applied to PalWorldSettings.ini. This manager edits env vars, so settings deploys will have no effect until it is removed.');
+    warnings.push('Compose 文件中设置了 DISABLE_GENERATE_SETTINGS=true，环境变量不会写入 PalWorldSettings.ini。请先移除此项，否则面板部署的设置无法生效。');
   }
   return {
     categories: schema.categories,
@@ -166,11 +166,11 @@ function compareWithLive(updates, liveSettings) {
     if (!setting || setting.scope === 'image' || !setting.iniKey) continue;
     const actual = liveSettings[setting.iniKey];
     if (actual === undefined) {
-      results.push({ env, iniKey: setting.iniKey, expected: value, actual: null, ok: null, note: 'not reported by REST API' });
+      results.push({ env, iniKey: setting.iniKey, expected: value, actual: null, ok: null, note: 'REST API 未返回该项' });
       continue;
     }
     let ok;
-    if (value === null) ok = null; // reset to default; can't easily assert
+    if (value === null) ok = null; // 已恢复默认值; can't easily assert
     else if (setting.type === 'boolean') ok = Boolean(actual) === Boolean(value);
     else if (setting.type === 'integer' || setting.type === 'number') ok = Math.abs(Number(actual) - Number(value)) < 1e-6;
     else ok = String(actual) === String(value);
@@ -192,7 +192,7 @@ function compareImageEnv(updates, containerEnv) {
     const raw = containerEnv[env];
     const actual = raw !== undefined ? coerce(setting, raw) : setting.default;
     const ok = value === null ? null : String(actual) === String(value);
-    results.push({ env, iniKey: env, expected: value, actual, ok, note: value === null ? 'reset to default' : undefined });
+    results.push({ env, iniKey: env, expected: value, actual, ok, note: value === null ? '已恢复默认值' : undefined });
   }
   return results;
 }

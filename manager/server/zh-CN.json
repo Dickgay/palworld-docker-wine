@@ -1,0 +1,766 @@
+{
+  "categories": {
+    "General": "常规",
+    "Network & Access": "网络与访问",
+    "Rates & Difficulty": "倍率与难度",
+    "World": "世界",
+    "Player": "玩家",
+    "Pals": "帕鲁",
+    "Items & Drops": "物品与掉落",
+    "Base Camp & Guilds": "据点与公会",
+    "Building": "建筑",
+    "PvP": "玩家对战",
+    "Voice & Chat": "语音与聊天",
+    "Server & Admin": "服务器与管理",
+    "Image: Auto Pause": "自动暂停",
+    "Image: Auto Reboot": "自动重启",
+    "Image: Auto Update": "自动更新",
+    "Image: Backups": "容器备份",
+    "Image: Logging": "容器日志",
+    "Image: Discord": "Discord通知",
+    "Other": "其他"
+  },
+  "settings": {
+    "DIFFICULTY": {
+      "label": "世界难度",
+      "description": "选择预设难度。选择“自定义”后，可自行设置下方参数。"
+    },
+    "RANDOMIZER_TYPE": {
+      "label": "帕鲁随机出现模式",
+      "description": "控制野生帕鲁的随机分布范围。"
+    },
+    "RANDOMIZER_SEED": {
+      "label": "随机种子",
+      "description": "生成随机帕鲁分布时使用的种子。"
+    },
+    "IS_RANDOMIZER_PAL_LEVEL_RANDOM": {
+      "label": "随机帕鲁等级",
+      "description": "随机分布的帕鲁也会获得随机等级。"
+    },
+    "DAYTIME_SPEEDRATE": {
+      "label": "白天流逝速度",
+      "description": "倍率越高，白天越短。"
+    },
+    "NIGHTTIME_SPEEDRATE": {
+      "label": "夜晚流逝速度",
+      "description": "倍率越高，夜晚越短。"
+    },
+    "EXP_RATE": {
+      "label": "经验获取倍率",
+      "description": "调整获得的经验值。"
+    },
+    "PAL_CAPTURE_RATE": {
+      "label": "帕鲁捕获倍率",
+      "description": "提高倍率可增加捕获成功率。"
+    },
+    "PAL_SPAWN_NUM_RATE": {
+      "label": "帕鲁出现数量倍率",
+      "description": "提高倍率会增加野生帕鲁数量，可能降低服务器帧率。"
+    },
+    "PAL_DAMAGE_RATE_ATTACK": {
+      "label": "帕鲁攻击伤害倍率",
+      "description": "调整帕鲁造成的伤害。"
+    },
+    "PAL_DAMAGE_RATE_DEFENSE": {
+      "label": "帕鲁承受伤害倍率",
+      "description": "调整帕鲁受到的伤害。"
+    },
+    "PLAYER_DAMAGE_RATE_ATTACK": {
+      "label": "玩家攻击伤害倍率",
+      "description": "调整玩家造成的伤害。"
+    },
+    "PLAYER_DAMAGE_RATE_DEFENSE": {
+      "label": "玩家承受伤害倍率",
+      "description": "调整玩家受到的伤害。"
+    },
+    "PLAYER_STOMACH_DECREASE_RATE": {
+      "label": "玩家饱食度下降倍率",
+      "description": "调整玩家饥饿的速度。"
+    },
+    "PLAYER_STAMINA_DECREASE_RATE": {
+      "label": "玩家体力消耗倍率",
+      "description": "调整玩家消耗体力的速度。"
+    },
+    "PLAYER_AUTO_HP_REGEN_RATE": {
+      "label": "玩家自然回血倍率",
+      "description": "调整玩家自然恢复生命值的速度。"
+    },
+    "PLAYER_AUTO_HP_REGEN_RATE_IN_SLEEP": {
+      "label": "玩家睡眠回血倍率",
+      "description": "调整玩家睡眠时恢复生命值的速度。"
+    },
+    "PAL_STOMACH_DECREASE_RATE": {
+      "label": "帕鲁饱食度下降倍率",
+      "description": "调整帕鲁饥饿的速度。"
+    },
+    "PAL_STAMINA_DECREASE_RATE": {
+      "label": "帕鲁体力消耗倍率",
+      "description": "调整帕鲁消耗体力的速度。"
+    },
+    "PAL_AUTO_HP_REGEN_RATE": {
+      "label": "帕鲁自然回血倍率",
+      "description": "调整帕鲁自然恢复生命值的速度。"
+    },
+    "PAL_AUTO_HP_REGEN_RATE_IN_SLEEP": {
+      "label": "帕鲁终端内回血倍率",
+      "description": "调整帕鲁在帕鲁终端内恢复生命值的速度。"
+    },
+    "BUILD_OBJECT_HP_RATE": {
+      "label": "建筑耐久度倍率",
+      "description": "调整建筑的最大生命值。"
+    },
+    "BUILD_OBJECT_DAMAGE_RATE": {
+      "label": "建筑承受伤害倍率",
+      "description": "调整建筑受到的伤害。"
+    },
+    "BUILD_OBJECT_DETERIORATION_DAMAGE_RATE": {
+      "label": "建筑劣化速度倍率",
+      "description": "设为 0 可关闭建筑劣化。"
+    },
+    "COLLECTION_DROP_RATE": {
+      "label": "采集物品数量倍率",
+      "description": "调整每次采集获得的资源量。"
+    },
+    "COLLECTION_OBJECT_HP_RATE": {
+      "label": "可采集物耐久度倍率",
+      "description": "调整树木、矿石等资源的生命值。"
+    },
+    "COLLECTION_OBJECT_RESPAWN_SPEED_RATE": {
+      "label": "采集物刷新间隔倍率",
+      "description": "倍率越高，资源重新出现所需的时间越长。"
+    },
+    "ENEMY_DROP_ITEM_RATE": {
+      "label": "敌人掉落倍率",
+      "description": "调整击败敌人后掉落的物品数量。"
+    },
+    "DEATH_PENALTY": {
+      "label": "死亡惩罚",
+      "description": "选择玩家死亡后会掉落的物品、装备和帕鲁。"
+    },
+    "ENABLE_PLAYER_TO_PLAYER_DAMAGE": {
+      "label": "玩家间伤害",
+      "description": "允许玩家互相造成伤害。"
+    },
+    "ENABLE_FRIENDLY_FIRE": {
+      "label": "友军伤害",
+      "description": "允许同一公会的玩家互相造成伤害。"
+    },
+    "ENABLE_INVADER_ENEMY": {
+      "label": "据点袭击",
+      "description": "允许敌人入侵据点。"
+    },
+    "ACTIVE_UNKO": {
+      "label": "启用排泄彩蛋",
+      "description": "开启 UNKO 排泄物机制。"
+    },
+    "ENABLE_AIM_ASSIST_PAD": {
+      "label": "手柄辅助瞄准",
+      "description": "使用手柄时开启瞄准辅助。"
+    },
+    "ENABLE_AIM_ASSIST_KEYBOARD": {
+      "label": "键鼠辅助瞄准",
+      "description": "使用键盘和鼠标时开启瞄准辅助。"
+    },
+    "DROP_ITEM_MAX_NUM": {
+      "label": "掉落物数量上限",
+      "description": "限制世界中的掉落物总数，过高会影响性能。"
+    },
+    "DROP_ITEM_MAX_NUM_UNKO": {
+      "label": "排泄物数量上限",
+      "description": "限制世界中的 UNKO 掉落物数量。"
+    },
+    "BASE_CAMP_MAX_NUM": {
+      "label": "全服据点上限",
+      "description": "限制服务器内所有公会的据点总数。"
+    },
+    "BASE_CAMP_WORKER_MAX_NUM": {
+      "label": "据点工作帕鲁上限",
+      "description": "限制每个据点可安排工作的帕鲁数量。"
+    },
+    "DROP_ITEM_ALIVE_MAX_HOURS": {
+      "label": "掉落物保留时间",
+      "description": "超过指定小时数后，掉落物会消失。"
+    },
+    "AUTO_RESET_GUILD_NO_ONLINE_PLAYERS": {
+      "label": "自动解散不活跃公会",
+      "description": "所有成员持续离线达到指定时长后解散公会。"
+    },
+    "AUTO_RESET_GUILD_TIME_NO_ONLINE_PLAYERS": {
+      "label": "解散公会前的离线时长",
+      "description": "所有成员连续离线多少小时后自动解散公会。"
+    },
+    "GUILD_PLAYER_MAX_NUM": {
+      "label": "公会人数上限",
+      "description": "每个公会允许加入的最大玩家数。"
+    },
+    "BASE_CAMP_MAX_NUM_IN_GUILD": {
+      "label": "公会据点上限",
+      "description": "每个公会可拥有的最大据点数。"
+    },
+    "PAL_EGG_DEFAULT_HATCHING_TIME": {
+      "label": "巨大帕鲁蛋孵化时间",
+      "description": "孵化最大尺寸的帕鲁蛋所需的小时数。设为 0 可立即孵化。"
+    },
+    "WORK_SPEED_RATE": {
+      "label": "工作速度倍率",
+      "description": "调整帕鲁的工作效率。"
+    },
+    "AUTO_SAVE_SPAN": {
+      "label": "自动存档间隔",
+      "description": "每隔多少秒保存一次世界。"
+    },
+    "IS_MULTIPLAY": {
+      "label": "多人模式",
+      "description": "将世界设为多人游戏。"
+    },
+    "IS_PVP": {
+      "label": "PvP 模式",
+      "description": "启用玩家对战。"
+    },
+    "HARDCORE": {
+      "label": "硬核模式",
+      "description": "开启后，角色死亡将无法复活。"
+    },
+    "CHARACTER_RECREATE_IN_HARDCORE": {
+      "label": "硬核模式允许重建角色",
+      "description": "允许玩家在硬核模式死亡后创建新角色。"
+    },
+    "PAL_LOST": {
+      "label": "帕鲁永久死亡",
+      "description": "帕鲁死亡后将永久失去。"
+    },
+    "CAN_PICKUP_OTHER_GUILD_DEATH_PENALTY_DROP": {
+      "label": "跨公会拾取死亡掉落物",
+      "description": "允许其他公会的成员拾取玩家死亡时掉落的物品。"
+    },
+    "ENABLE_NON_LOGIN_PENALTY": {
+      "label": "未登录惩罚",
+      "description": "对近期未登录的玩家施加惩罚。"
+    },
+    "ENABLE_FAST_TRAVEL": {
+      "label": "快速旅行",
+      "description": "允许玩家使用快速旅行。"
+    },
+    "IS_START_LOCATION_SELECT_BY_MAP": {
+      "label": "地图选择出生点",
+      "description": "允许新玩家在地图上选择初始位置。"
+    },
+    "EXIST_PLAYER_AFTER_LOGOUT": {
+      "label": "离线保留角色",
+      "description": "玩家退出后，角色仍留在世界中。"
+    },
+    "ENABLE_DEFENSE_OTHER_GUILD_PLAYER": {
+      "label": "防御其他公会玩家",
+      "description": "允许据点防御其他公会的玩家。"
+    },
+    "INVISIBLE_OTHER_GUILD_BASE_CAMP_AREA_FX": {
+      "label": "隐藏其他公会据点范围",
+      "description": "不显示其他公会的据点边界特效。"
+    },
+    "BUILD_AREA_LIMIT": {
+      "label": "建筑区域限制",
+      "description": "限制玩家在特定区域附近建造。"
+    },
+    "ITEM_WEIGHT_RATE": {
+      "label": "物品重量倍率",
+      "description": "倍率越低，相同负重下可携带的物品越多。"
+    },
+    "COOP_PLAYER_MAX_NUM": {
+      "label": "合作模式人数上限",
+      "description": "使用邀请码联机时允许加入的最大人数。"
+    },
+    "PLAYERS": {
+      "label": "服务器最大玩家数",
+      "description": "专用服务器同时在线的人数上限，对应 ServerPlayerMaxNum。"
+    },
+    "SERVER_NAME": {
+      "label": "服务器名称",
+      "description": "在服务器列表中显示的名称。"
+    },
+    "SERVER_DESCRIPTION": {
+      "label": "服务器简介",
+      "description": "在服务器列表中显示的介绍。"
+    },
+    "ADMIN_PASSWORD": {
+      "label": "管理员密码",
+      "description": "游戏管理、RCON 和 REST API 身份验证共用此密码。"
+    },
+    "SERVER_PASSWORD": {
+      "label": "加入密码",
+      "description": "玩家加入服务器时需输入的密码。"
+    },
+    "PUBLIC_PORT": {
+      "label": "公网游戏端口",
+      "description": "社区服务器列表公布的端口。部署时将同步更新 Compose 中已有的游戏端口映射，请确保路由器已转发此端口。"
+    },
+    "PUBLIC_IP": {
+      "label": "公网 IP 地址",
+      "description": "社区服务器列表公布的 IP 地址，留空时自动检测。"
+    },
+    "RCON_ENABLED": {
+      "label": "启用 RCON",
+      "description": "启用远程控制台，建议优先使用 REST API。"
+    },
+    "RCON_PORT": {
+      "label": "RCON 端口",
+      "description": "远程控制台的监听端口。"
+    },
+    "REGION": {
+      "label": "服务器地区",
+      "description": "设置服务器的区域标识。"
+    },
+    "USEAUTH": {
+      "label": "连接身份验证",
+      "description": "验证连接到服务器的玩家身份。"
+    },
+    "BAN_LIST_URL": {
+      "label": "封禁列表地址",
+      "description": "获取封禁玩家列表的 URL。"
+    },
+    "REST_API_ENABLED": {
+      "label": "启用 REST API",
+      "description": "面板发送公告和验证配置等功能依赖此接口。"
+    },
+    "REST_API_PORT": {
+      "label": "REST API 端口",
+      "description": "管理接口的监听端口，请勿转发到公网。"
+    },
+    "SHOW_PLAYER_LIST": {
+      "label": "显示玩家列表",
+      "description": "在服务器列表中展示在线玩家。"
+    },
+    "CHAT_POST_LIMIT_PER_MINUTE": {
+      "label": "聊天频率限制",
+      "description": "每名玩家每分钟最多发送的消息数。"
+    },
+    "CROSSPLAY_PLATFORMS": {
+      "label": "跨平台联机",
+      "description": "允许连接的平台。用英文括号包裹并以逗号分隔，如 (Steam,Xbox,PS5,Mac)。",
+      "patternHint": "请使用英文括号包裹平台列表，如 (Steam,Xbox,PS5,Mac)"
+    },
+    "USE_BACKUP_SAVE_DATA": {
+      "label": "游戏内存档备份",
+      "description": "开启幻兽帕鲁自带的滚动存档备份。"
+    },
+    "SUPPLY_DROP_SPAN": {
+      "label": "空投间隔",
+      "description": "两次物资空投之间的分钟数。"
+    },
+    "ENABLE_PREDATOR_BOSS_PAL": {
+      "label": "掠食者帕鲁",
+      "description": "允许掠食者首领帕鲁出现。"
+    },
+    "MAX_BUILDING_LIMIT_NUM": {
+      "label": "个人建筑上限",
+      "description": "每位玩家可建造的建筑数量，设为 0 则不限制。"
+    },
+    "SERVER_REPLICATE_PAWN_CULL_DISTANCE": {
+      "label": "角色同步距离",
+      "description": "服务器向客户端同步角色数据的最大距离，使用游戏内单位。"
+    },
+    "ALLOW_GLOBAL_PALBOX_EXPORT": {
+      "label": "导出至全局帕鲁终端",
+      "description": "允许将帕鲁导出至全局帕鲁终端。"
+    },
+    "ALLOW_GLOBAL_PALBOX_IMPORT": {
+      "label": "从全局帕鲁终端导入",
+      "description": "允许从全局帕鲁终端导入帕鲁。"
+    },
+    "EQUIPMENT_DURABILITY_DAMAGE_RATE": {
+      "label": "装备耐久消耗倍率",
+      "description": "设为 0 可关闭装备耐久损耗。"
+    },
+    "ITEM_CONTAINER_FORCE_MARK_DIRTY_INTERVAL": {
+      "label": "物品容器同步间隔",
+      "description": "每隔多少秒强制同步一次物品容器数据。"
+    },
+    "ITEM_CORRUPTION_MULTIPLIER": {
+      "label": "食物腐坏速度倍率",
+      "description": "调整食物变质的速度。"
+    },
+    "PHYSICS_ACTIVE_DROP_ITEM_MAX_NUM": {
+      "label": "启用物理效果的掉落物上限",
+      "description": "限制同时参与物理模拟的掉落物数量，-1 表示使用引擎默认值。"
+    },
+    "ALLOW_CLIENT_MOD": {
+      "label": "允许客户端模组",
+      "description": "允许玩家使用客户端模组。"
+    },
+    "PLAYER_DATA_PAL_STORAGE_UPDATE_CHECK_TICK_INTERVAL": {
+      "label": "帕鲁存储更新检查间隔",
+      "description": "每隔多少秒检查一次玩家的帕鲁存储数据。"
+    },
+    "LOG_FORMAT_TYPE": {
+      "label": "日志格式",
+      "description": "选择游戏服务器的日志输出格式。"
+    },
+    "IS_SHOW_JOIN_LEFT_MESSAGE": {
+      "label": "加入与离开提示",
+      "description": "在聊天中广播玩家加入或离开服务器的消息。"
+    },
+    "MONSTER_FARM_ACTION_SPEED_RATE": {
+      "label": "牧场帕鲁行动速度倍率",
+      "description": "调整牧场中帕鲁的行动速度。"
+    },
+    "DENY_TECHNOLOGY_LIST": {
+      "label": "禁用科技列表",
+      "description": "输入要禁用的科技 ID，以英文逗号分隔。"
+    },
+    "GUILD_REJOIN_COOLDOWN_MINUTES": {
+      "label": "重新加入公会冷却时间",
+      "description": "退出公会后需等待多少分钟才能再次加入。"
+    },
+    "AUTO_TRANSFER_MASTER_CHECK_INTERVAL_SECONDS": {
+      "label": "会长活跃度检查间隔",
+      "description": "每隔多少秒检查一次会长是否长期离线。"
+    },
+    "AUTO_TRANSFER_MASTER_THRESHOLD_DAYS": {
+      "label": "自动转让会长的离线天数",
+      "description": "会长连续离线达到指定天数后自动转让会长职位。"
+    },
+    "MAX_GUILDS_PER_FRAME": {
+      "label": "每帧处理公会数",
+      "description": "每个服务器逻辑帧处理的公会数量。"
+    },
+    "BLOCK_RESPAWN_TIME": {
+      "label": "禁止重生时长",
+      "description": "限制重生的时间，单位为秒。"
+    },
+    "RESPAWN_PENALTY_DURATION_THRESHOLD": {
+      "label": "重生惩罚阈值",
+      "description": "触发重生惩罚的时间阈值，单位为秒。"
+    },
+    "RESPAWN_PENALTY_TIME_SCALE": {
+      "label": "重生惩罚时间倍率",
+      "description": "调整重生惩罚的持续时间。"
+    },
+    "DISPLAY_PVP_ITEM_NUM_ON_WORLD_MAP_BASE_CAMP": {
+      "label": "地图显示据点 PvP 物品数",
+      "description": "在世界地图上显示各据点的 PvP 物品数量。"
+    },
+    "DISPLAY_PVP_ITEM_NUM_ON_WORLD_MAP_PLAYER": {
+      "label": "地图显示玩家 PvP 物品数",
+      "description": "在世界地图上显示玩家的 PvP 物品数量。"
+    },
+    "ADDITIONAL_DROP_ITEM_WHEN_PLAYER_KILLING_IN_PVP_MODE": {
+      "label": "PvP 击杀额外掉落物",
+      "description": "设置在 PvP 模式击杀玩家时额外掉落的物品类型。"
+    },
+    "ADDITIONAL_DROP_ITEM_NUM_WHEN_PLAYER_KILLING_IN_PVP_MODE": {
+      "label": "PvP 击杀额外掉落数量",
+      "description": "设置在 PvP 模式击杀玩家时额外掉落的物品数量。"
+    },
+    "ADDITIONAL_DROP_ITEM_WHEN_PLAYER_KILLING_IN_PVP_MODE_ENABLED": {
+      "label": "开启 PvP 击杀额外掉落",
+      "description": "允许在 PvP 模式击杀玩家时额外掉落物品。"
+    },
+    "ENABLE_VOICE_CHAT": {
+      "label": "附近语音聊天",
+      "description": "允许距离较近的玩家使用语音聊天。"
+    },
+    "VOICE_CHAT_MAX_VOLUME_DISTANCE": {
+      "label": "语音最大音量距离",
+      "description": "在此距离内保持最大音量，使用游戏内单位。"
+    },
+    "VOICE_CHAT_ZERO_VOLUME_DISTANCE": {
+      "label": "语音静音距离",
+      "description": "超出此距离将听不到语音，使用游戏内单位。"
+    },
+    "ALLOW_ENHANCE_STAT_HEALTH": {
+      "label": "允许强化生命值",
+      "description": "允许玩家提升生命值属性。"
+    },
+    "ALLOW_ENHANCE_STAT_ATTACK": {
+      "label": "允许强化攻击力",
+      "description": "允许玩家提升攻击力属性。"
+    },
+    "ALLOW_ENHANCE_STAT_STAMINA": {
+      "label": "允许强化体力",
+      "description": "允许玩家提升体力属性。"
+    },
+    "ALLOW_ENHANCE_STAT_WEIGHT": {
+      "label": "允许强化负重",
+      "description": "允许玩家提升负重属性。"
+    },
+    "ALLOW_ENHANCE_STAT_WORK_SPEED": {
+      "label": "允许强化工作速度",
+      "description": "允许玩家提升工作速度属性。"
+    },
+    "ENABLE_BUILDING_PLAYER_UID_DISPLAY": {
+      "label": "显示建造者 UID",
+      "description": "在建筑物上显示建造者的玩家标识。"
+    },
+    "BUILDING_NAME_DISPLAY_CACHE_TTL_SECONDS": {
+      "label": "建造者名称缓存时间",
+      "description": "建造者名称缓存的有效秒数。"
+    },
+    "COMMUNITY": {
+      "label": "公开社区服务器",
+      "description": "以 -publiclobby 参数启动，让服务器出现在社区列表。建议设置加入密码，并确认游戏端口已转发。"
+    },
+    "QUERY_PORT": {
+      "label": "Steam 查询端口",
+      "description": "对应 -queryport 参数。部署时会同步已有的端口映射，同一宿主机上的各服务器应使用不同端口。"
+    },
+    "AUTO_PAUSE_ENABLED": {
+      "label": "自动暂停",
+      "description": "无人在线时暂停服务器进程和世界时间，玩家连接时自动唤醒。"
+    },
+    "AUTO_PAUSE_TIMEOUT_EST": {
+      "label": "自动暂停等待时间",
+      "description": "最后一名玩家离开多少秒后暂停服务器。"
+    },
+    "AUTO_PAUSE_LOG": {
+      "label": "自动暂停日志",
+      "description": "记录自动暂停和唤醒活动。"
+    },
+    "AUTO_PAUSE_DEBUG": {
+      "label": "自动暂停调试日志",
+      "description": "记录详细的自动暂停调试信息。"
+    },
+    "AUTO_REBOOT_ENABLED": {
+      "label": "定时重启",
+      "description": "使用容器内的 cron 定时重启服务器。"
+    },
+    "AUTO_REBOOT_CRON_EXPRESSION": {
+      "label": "自动重启计划",
+      "description": "按照容器时区 TZ 执行的 cron 计划。",
+      "patternHint": "请输入五段式 cron 表达式，例如 0 4 * * *"
+    },
+    "AUTO_REBOOT_WARN_MINUTES": {
+      "label": "定时重启提前通知",
+      "description": "重启前多少分钟在游戏中发布警告。"
+    },
+    "AUTO_REBOOT_EVEN_IF_PLAYERS_ONLINE": {
+      "label": "有玩家在线时仍重启",
+      "description": "即使有玩家在线，也按计划重启服务器。"
+    },
+    "AUTO_UPDATE_ENABLED": {
+      "label": "自动更新",
+      "description": "自动检查 Steam 游戏更新，发现新版本时重启并应用更新。"
+    },
+    "AUTO_UPDATE_CRON_EXPRESSION": {
+      "label": "更新检查计划",
+      "description": "仅 Linux 镜像使用此 cron 计划检查更新。",
+      "patternHint": "请输入五段式 cron 表达式，例如 0 4 * * *"
+    },
+    "AUTO_UPDATE_CHECK_INTERVAL_MINUTES": {
+      "label": "更新检查间隔",
+      "description": "Wine 镜像每隔多少分钟检查一次更新，Linux 镜像使用 cron 计划。"
+    },
+    "AUTO_UPDATE_WARN_MINUTES": {
+      "label": "更新重启提前通知",
+      "description": "更新重启前多少分钟通知玩家，无人在线时忽略。"
+    },
+    "UPDATE_ON_BOOT": {
+      "label": "启动时更新",
+      "description": "容器启动时更新或校验服务器文件。"
+    },
+    "TARGET_MANIFEST_ID": {
+      "label": "锁定 Steam 清单版本",
+      "description": "指定 Steam 仓库清单 ID，以锁定服务器版本。"
+    },
+    "STEAM_USERNAME": {
+      "label": "Steam 用户名",
+      "description": "锁定版本和下载创意工坊模组时使用的账号。"
+    },
+    "STEAM_PASSWORD": {
+      "label": "Steam 密码",
+      "description": "与 STEAM_USERNAME 对应的密码。"
+    },
+    "BACKUP_ENABLED": {
+      "label": "定时备份",
+      "description": "定期自动备份游戏存档。"
+    },
+    "BACKUP_CRON_EXPRESSION": {
+      "label": "自动备份计划",
+      "description": "定时备份使用的 cron 计划。",
+      "patternHint": "请输入五段式 cron 表达式，例如 0 4 * * *"
+    },
+    "DELETE_OLD_BACKUPS": {
+      "label": "自动删除旧备份",
+      "description": "自动清理超过 OLD_BACKUP_DAYS 指定天数的备份。"
+    },
+    "OLD_BACKUP_DAYS": {
+      "label": "备份保留天数",
+      "description": "开启自动删除旧备份后，保留最近多少天的备份。"
+    },
+    "ENABLE_PLAYER_LOGGING": {
+      "label": "玩家进出记录",
+      "description": "记录玩家加入和离开事件，自动暂停依赖该功能。"
+    },
+    "PLAYER_LOGGING_POLL_PERIOD": {
+      "label": "玩家列表轮询间隔",
+      "description": "每隔多少秒获取一次玩家列表。"
+    },
+    "LOG_FILTER_ENABLED": {
+      "label": "日志过滤",
+      "description": "过滤重复或无关的日志行。"
+    },
+    "LOG_LEVEL": {
+      "label": "日志级别",
+      "description": "设置容器输出的最低日志级别。"
+    },
+    "TZ": {
+      "label": "容器时区",
+      "description": "影响定时任务和日志时间戳。"
+    },
+    "DISCORD_WEBHOOK_URL": {
+      "label": "Discord Webhook 地址",
+      "description": "发送 Discord 事件通知的 Webhook URL。"
+    },
+    "DISCORD_SUPPRESS_NOTIFICATIONS": {
+      "label": "静默发送通知",
+      "description": "使用 @silent 静默发送 Discord 消息。"
+    },
+    "DISCORD_CONNECT_TIMEOUT": {
+      "label": "Webhook 连接超时",
+      "description": "建立连接的最长等待时间，单位为秒。"
+    },
+    "DISCORD_MAX_TIMEOUT": {
+      "label": "Webhook 总超时",
+      "description": "完成请求的最长等待时间，单位为秒。"
+    },
+    "DISCORD_PRE_UPDATE_BOOT_MESSAGE_ENABLED": {
+      "label": "启动更新前发送通知",
+      "description": "在启动更新前向 Discord 发送通知。"
+    },
+    "DISCORD_PRE_UPDATE_BOOT_MESSAGE": {
+      "label": "启动更新前的消息",
+      "description": "启动更新前发往 Discord 的消息内容。"
+    },
+    "DISCORD_PRE_UPDATE_BOOT_MESSAGE_URL": {
+      "label": "启动更新前的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_POST_UPDATE_BOOT_MESSAGE_ENABLED": {
+      "label": "启动更新后发送通知",
+      "description": "在启动更新后向 Discord 发送通知。"
+    },
+    "DISCORD_POST_UPDATE_BOOT_MESSAGE": {
+      "label": "启动更新后的消息",
+      "description": "启动更新后发往 Discord 的消息内容。"
+    },
+    "DISCORD_POST_UPDATE_BOOT_MESSAGE_URL": {
+      "label": "启动更新后的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_PRE_START_MESSAGE_ENABLED": {
+      "label": "开服前发送通知",
+      "description": "在开服前向 Discord 发送通知。"
+    },
+    "DISCORD_PRE_START_MESSAGE": {
+      "label": "开服前的消息",
+      "description": "开服前发往 Discord 的消息内容。"
+    },
+    "DISCORD_PRE_START_MESSAGE_URL": {
+      "label": "开服前的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_PRE_SHUTDOWN_MESSAGE_ENABLED": {
+      "label": "停服前发送通知",
+      "description": "在停服前向 Discord 发送通知。"
+    },
+    "DISCORD_PRE_SHUTDOWN_MESSAGE": {
+      "label": "停服前的消息",
+      "description": "停服前发往 Discord 的消息内容。"
+    },
+    "DISCORD_PRE_SHUTDOWN_MESSAGE_URL": {
+      "label": "停服前的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_POST_SHUTDOWN_MESSAGE_ENABLED": {
+      "label": "停服后发送通知",
+      "description": "在停服后向 Discord 发送通知。"
+    },
+    "DISCORD_POST_SHUTDOWN_MESSAGE": {
+      "label": "停服后的消息",
+      "description": "停服后发往 Discord 的消息内容。"
+    },
+    "DISCORD_POST_SHUTDOWN_MESSAGE_URL": {
+      "label": "停服后的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_PLAYER_JOIN_MESSAGE_ENABLED": {
+      "label": "玩家加入时发送通知",
+      "description": "在玩家加入时向 Discord 发送通知。"
+    },
+    "DISCORD_PLAYER_JOIN_MESSAGE": {
+      "label": "玩家加入时的消息",
+      "description": "玩家加入时发往 Discord 的消息内容。"
+    },
+    "DISCORD_PLAYER_JOIN_MESSAGE_URL": {
+      "label": "玩家加入时的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_PLAYER_LEAVE_MESSAGE_ENABLED": {
+      "label": "玩家离开时发送通知",
+      "description": "在玩家离开时向 Discord 发送通知。"
+    },
+    "DISCORD_PLAYER_LEAVE_MESSAGE": {
+      "label": "玩家离开时的消息",
+      "description": "玩家离开时发往 Discord 的消息内容。"
+    },
+    "DISCORD_PLAYER_LEAVE_MESSAGE_URL": {
+      "label": "玩家离开时的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_PRE_BACKUP_MESSAGE_ENABLED": {
+      "label": "备份前发送通知",
+      "description": "在备份前向 Discord 发送通知。"
+    },
+    "DISCORD_PRE_BACKUP_MESSAGE": {
+      "label": "备份前的消息",
+      "description": "备份前发往 Discord 的消息内容。"
+    },
+    "DISCORD_PRE_BACKUP_MESSAGE_URL": {
+      "label": "备份前的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_POST_BACKUP_MESSAGE_ENABLED": {
+      "label": "备份后发送通知",
+      "description": "在备份后向 Discord 发送通知。"
+    },
+    "DISCORD_POST_BACKUP_MESSAGE": {
+      "label": "备份后的消息",
+      "description": "备份后发往 Discord 的消息内容。"
+    },
+    "DISCORD_POST_BACKUP_MESSAGE_URL": {
+      "label": "备份后的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_PRE_BACKUP_DELETE_MESSAGE_ENABLED": {
+      "label": "删除备份前发送通知",
+      "description": "在删除备份前向 Discord 发送通知。"
+    },
+    "DISCORD_PRE_BACKUP_DELETE_MESSAGE": {
+      "label": "删除备份前的消息",
+      "description": "删除备份前发往 Discord 的消息内容。"
+    },
+    "DISCORD_PRE_BACKUP_DELETE_MESSAGE_URL": {
+      "label": "删除备份前的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    },
+    "DISCORD_POST_BACKUP_DELETE_MESSAGE_ENABLED": {
+      "label": "删除备份后发送通知",
+      "description": "在删除备份后向 Discord 发送通知。"
+    },
+    "DISCORD_POST_BACKUP_DELETE_MESSAGE": {
+      "label": "删除备份后的消息",
+      "description": "删除备份后发往 Discord 的消息内容。"
+    },
+    "DISCORD_POST_BACKUP_DELETE_MESSAGE_URL": {
+      "label": "删除备份后的通知地址",
+      "description": "自定义此事件的 Webhook 地址，留空时使用 DISCORD_WEBHOOK_URL。"
+    }
+  },
+  "messages": {
+    "Welcome! Check our community channels for server news.": "欢迎加入！服务器动态请关注社区公告。",
+    "Server maintenance is planned soon — watch for announcements here.": "服务器即将维护，请留意后续通知。",
+    "Autosave is enabled — your progress is safe.": "已启用自动存档，游戏进度会定期保存。",
+    "SERVER RESTART in {time} — settings update incoming. Get somewhere safe!": "服务器将在 {time} 后重启并应用新设置，请提前到安全位置！",
+    "Server restarting in {time} for maintenance. World will be saved first!": "服务器将在 {time} 后重启维护，重启前会保存世界。",
+    "Server is back online — settings applied. Happy hunting!": "服务器已恢复在线，新设置已生效，祝你玩得开心！",
+    "Maintenance complete. Welcome back!": "维护完成，欢迎回来！"
+  }
+}

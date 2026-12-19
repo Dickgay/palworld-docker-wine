@@ -22,7 +22,7 @@ if (PASSWORD) {
     const [, b64] = hdr.split(' ');
     const [, pass] = Buffer.from(b64 || '', 'base64').toString().split(':');
     if (pass === PASSWORD) return next();
-    res.set('WWW-Authenticate', 'Basic realm="palworld-manager"').status(401).send('Auth required');
+    res.set('WWW-Authenticate', 'Basic realm="palworld-manager"').status(401).send('请先登录');
   });
 }
 
@@ -55,17 +55,17 @@ app.post('/api/servers/:id/start', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   await dockerctl.composeUp(server, false);
   appendHistory('provisioning', { action: 'start', serverId: server.id });
-  res.json({ ok: true, note: 'starting — first boot downloads the game server, which can take several minutes' });
+  res.json({ ok: true, note: '正在启动，首次启动需要下载服务端，可能需要几分钟。' });
 }));
 
 // Rename: updates the manager's display name only. The in-game name is the
 // ServerName setting (Settings tab), which requires a deploy to change.
 app.patch('/api/servers/:id', wrap(async (req, res) => {
   const name = String((req.body || {}).name || '').trim();
-  if (!name || name.length > 60) { const e = new Error('name required (max 60 chars)'); e.status = 400; throw e; }
+  if (!name || name.length > 60) { const e = new Error('请填写名称，最多 60 个字符'); e.status = 400; throw e; }
   const data = loadServers();
   const s = data.servers.find((x) => x.id === req.params.id);
-  if (!s) { const e = new Error(`Unknown server: ${req.params.id}`); e.status = 404; throw e; }
+  if (!s) { const e = new Error(`找不到服务器 ${req.params.id}`); e.status = 404; throw e; }
   s.name = name;
   saveServers(data);
   appendHistory('provisioning', { action: 'rename', serverId: s.id, name });
@@ -152,7 +152,7 @@ app.post('/api/servers/:id/settings/validate', wrap(async (req, res) => {
 app.post('/api/servers/:id/players/:action(kick|ban|unban)', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const { userId, message } = req.body || {};
-  if (!userId) { const e = new Error('userId required'); e.status = 400; throw e; }
+  if (!userId) { const e = new Error('请填写玩家 ID'); e.status = 400; throw e; }
   const api = new PalApi(server);
   if (req.params.action === 'kick') await api.kick(userId, message);
   else if (req.params.action === 'ban') await api.ban(userId, message);
@@ -184,7 +184,7 @@ app.post('/api/servers/:id/backups', wrap(async (req, res) => {
 app.get('/api/servers/:id/backups/:name/download', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const name = req.params.name;
-  if (!/^[\w.\- ]+$/.test(name)) { const e = new Error('bad name'); e.status = 400; throw e; }
+  if (!/^[\w.\- ]+$/.test(name)) { const e = new Error('文件名无效'); e.status = 400; throw e; }
   res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
   res.setHeader('Content-Type', 'application/octet-stream');
   await dockerctl.execStreamFile(server.containerName, `/palworld/backups/${name}`, res);
@@ -193,7 +193,7 @@ app.get('/api/servers/:id/backups/:name/download', wrap(async (req, res) => {
 app.delete('/api/servers/:id/backups/:name', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const name = req.params.name;
-  if (!/^[\w.\- ]+$/.test(name)) { const e = new Error('bad name'); e.status = 400; throw e; }
+  if (!/^[\w.\- ]+$/.test(name)) { const e = new Error('文件名无效'); e.status = 400; throw e; }
   await dockerctl.exec(server.containerName, ['rm', `/palworld/backups/${name}`]);
   res.json({ ok: true });
 }));
@@ -214,7 +214,7 @@ app.get('/api/servers/:id/saves/:guid/export', wrap(async (req, res) => {
 
 app.post('/api/servers/:id/saves/import', express.raw({ type: '*/*', limit: '2gb' }), wrap(async (req, res) => {
   const server = getServer(req.params.id);
-  if (!req.body || !req.body.length) { const e = new Error('empty upload'); e.status = 400; throw e; }
+  if (!req.body || !req.body.length) { const e = new Error('上传的文件为空'); e.status = 400; throw e; }
   const opts = {
     assignNewGuid: req.query.newGuid === '1',
     removeWorldOption: req.query.stripWorldOption === '1',
@@ -226,7 +226,7 @@ app.post('/api/servers/:id/saves/import', express.raw({ type: '*/*', limit: '2gb
     job = await startDeploy(server, {
       reboot: true,
       countdownSeconds: parseInt(req.query.countdown || '60', 10),
-      message: 'Restarting to load imported world in {time}!',
+      message: '服务器将在 {time}后重启，加载导入的世界！',
     });
   }
   res.json({ ...result, job: job ? job.id : null });
@@ -237,12 +237,12 @@ app.post('/api/servers/:id/saves/import', express.raw({ type: '*/*', limit: '2gb
 app.post('/api/saves/migrate', wrap(async (req, res) => {
   const { from, to, guid, restart, countdownSeconds = 0, message, assignNewGuid, stripWorldOption } = req.body || {};
   const fromServer = getServer(from), toServer = getServer(to);
-  if (from === to) { const e = new Error('source and target are the same server'); e.status = 400; throw e; }
+  if (from === to) { const e = new Error('源服务器和目标服务器不能相同'); e.status = 400; throw e; }
   const result = await saves.migrateSave(fromServer, toServer, guid, { assignNewGuid: Boolean(assignNewGuid), removeWorldOption: Boolean(stripWorldOption) });
   appendHistory('saves', { serverId: to, action: 'migrate', from, guid });
   let job = null;
   if (restart) {
-    job = await startDeploy(toServer, { reboot: true, countdownSeconds, message: message || 'Restarting to load migrated world in {time}!' });
+    job = await startDeploy(toServer, { reboot: true, countdownSeconds, message: message || '服务器将在 {time}后重启，加载迁移的世界！' });
   }
   res.json({ ...result, job: job ? job.id : null });
 }));
@@ -268,7 +268,7 @@ app.get('/api/servers/:id/accounts', wrap(async (req, res) => {
 app.post('/api/servers/:id/accounts/steam', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const { username, password, guardCode } = req.body || {};
-  if (!username || !password) { const e = new Error('username and password required'); e.status = 400; throw e; }
+  if (!username || !password) { const e = new Error('请填写用户名和密码'); e.status = 400; throw e; }
   const result = await mods.testSteamLogin(server, { username, password, guardCode });
   if (result.ok) {
     setSecrets(server.id, { steamUsername: username, steamPassword: password, steamVerified: true });
@@ -297,7 +297,7 @@ app.get('/api/servers/:id/accounts/steam/qr/:sid', wrap(async (req, res) => {
 app.post('/api/servers/:id/accounts/nexus', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const { apiKey } = req.body || {};
-  if (!apiKey) { const e = new Error('apiKey required'); e.status = 400; throw e; }
+  if (!apiKey) { const e = new Error('请填写 API 密钥'); e.status = 400; throw e; }
   const v = await mods.validateNexusKey(apiKey.trim());
   setSecrets(server.id, { nexusApiKey: apiKey.trim(), nexusName: v.name, nexusPremium: v.premium, nexusVerified: true });
   res.json({ ok: true, ...v });
@@ -375,7 +375,7 @@ app.post('/api/servers/:id/mods/upload', express.raw({ type: '*/*', limit: '500m
   const server = getServer(req.params.id);
   const filename = String(req.query.filename || 'mod.pak');
   const modName = req.query.modName ? String(req.query.modName) : null;
-  if (!req.body || !req.body.length) { const e = new Error('empty upload'); e.status = 400; throw e; }
+  if (!req.body || !req.body.length) { const e = new Error('上传的文件为空'); e.status = 400; throw e; }
   res.json(await mods.installFromUpload(server, filename, req.body, modName));
 }));
 
@@ -397,8 +397,8 @@ app.put('/api/servers/:id/mods/:dir/config-file', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const kind = req.query.kind === 'pak' ? 'pak' : 'official';
   const { path: rel, content } = req.body || {};
-  if (typeof content !== 'string') { const e = new Error('content (string) required'); e.status = 400; throw e; }
-  if (content.length > 256 * 1024) { const e = new Error('file too large (256 KB max)'); e.status = 400; throw e; }
+  if (typeof content !== 'string') { const e = new Error('请提供文本格式的文件内容'); e.status = 400; throw e; }
+  if (content.length > 256 * 1024) { const e = new Error('文件过大，最大允许 256 KB'); e.status = 400; throw e; }
   const result = await mods.writeModConfig(server, req.params.dir, kind, String(rel || ''), content);
   appendHistory('mods', { serverId: server.id, action: 'config-edit', mod: req.params.dir, file: rel });
   res.json(result);
@@ -413,7 +413,7 @@ app.delete('/api/servers/:id/mods/:dir', wrap(async (req, res) => {
 app.post('/api/servers/:id/announce', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const message = String(req.body.message || '').trim();
-  if (!message) { const e = new Error('message required'); e.status = 400; throw e; }
+  if (!message) { const e = new Error('请输入消息内容'); e.status = 400; throw e; }
   await new PalApi(server).announce(message);
   appendHistory('announcements', { serverId: server.id, message });
   res.json({ ok: true });
@@ -429,7 +429,7 @@ app.put('/api/canned-messages', wrap(async (req, res) => {
   const body = req.body || {};
   for (const k of ['announcements', 'rebootCountdown', 'rebootComplete']) {
     if (!Array.isArray(body[k]) || !body[k].every((x) => typeof x === 'string')) {
-      const e = new Error(`${k} must be an array of strings`); e.status = 400; throw e;
+      const e = new Error(`${k} 必须是字符串数组`); e.status = 400; throw e;
     }
   }
   saveCannedMessages({ announcements: body.announcements, rebootCountdown: body.rebootCountdown, rebootComplete: body.rebootComplete });
@@ -440,14 +440,14 @@ app.put('/api/canned-messages', wrap(async (req, res) => {
 app.post('/api/servers/:id/deploy', wrap(async (req, res) => {
   const server = getServer(req.params.id);
   const running = listJobs(server.id).find((j) => j.status === 'running');
-  if (running) { const e = new Error(`deploy ${running.id} already running`); e.status = 409; throw e; }
+  if (running) { const e = new Error(`部署任务 ${running.id} 正在运行`); e.status = 409; throw e; }
   const job = await startDeploy(server, req.body || {});
   res.status(202).json(job);
 }));
 
 app.get('/api/jobs/:id', wrap(async (req, res) => {
   const job = getJob(req.params.id);
-  if (!job) { const e = new Error('job not found'); e.status = 404; throw e; }
+  if (!job) { const e = new Error('未找到任务'); e.status = 404; throw e; }
   res.json(job);
 }));
 
@@ -457,4 +457,4 @@ app.get('/api/servers/:id/deploy-history', wrap(async (req, res) => {
 }));
 
 const port = loadServers().managerPort || 8220;
-app.listen(port, () => console.log(`palworld-manager listening on :${port}`));
+app.listen(port, () => console.log(`帕鲁管理面板正在监听端口 ${port}`));

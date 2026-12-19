@@ -3,7 +3,7 @@ const { execFile } = require('child_process');
 function run(cmd, args, timeoutMs = 300000) {
   return new Promise((resolve, reject) => {
     execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
-      if (err) return reject(new Error(`${cmd} ${args.join(' ')} failed: ${stderr || err.message}`));
+      if (err) return reject(new Error(`${cmd} ${args.join(' ')} 执行失败，${stderr || err.message}`));
       resolve({ stdout, stderr });
     });
   });
@@ -60,7 +60,7 @@ const dockerctl = {
     return new Promise((resolve, reject) => {
       const p = spawn('docker', ['exec', '-i', name, ...cmd]);
       let out = '', err = '';
-      const t = setTimeout(() => { p.kill('SIGKILL'); reject(new Error('timed out')); }, timeoutMs);
+      const t = setTimeout(() => { p.kill('SIGKILL'); reject(new Error('命令执行超时')); }, timeoutMs);
       p.stdout.on('data', (d) => { out += d; });
       p.stderr.on('data', (d) => { err += d; });
       p.on('close', (code) => { clearTimeout(t); resolve({ code, stdout: out, stderr: err }); });
@@ -77,7 +77,7 @@ const dockerctl = {
       p.stdout.pipe(res);
       let err = '';
       p.stderr.on('data', (d) => { err += d; });
-      p.on('close', (code) => code === 0 ? resolve() : reject(new Error(err || `exit ${code}`)));
+      p.on('close', (code) => code === 0 ? resolve() : reject(new Error(err || `命令退出，返回码为 ${code}`)));
     });
   },
 
@@ -88,7 +88,7 @@ const dockerctl = {
       const p = spawn('docker', ['exec', '-i', name, 'sh', '-c', `cat > '${filePath.replace(/'/g, '')}'`]);
       let err = '';
       p.stderr.on('data', (d) => { err += d; });
-      p.on('close', (code) => code === 0 ? resolve() : reject(new Error(err || `exit ${code}`)));
+      p.on('close', (code) => code === 0 ? resolve() : reject(new Error(err || `命令退出，返回码为 ${code}`)));
       p.stdin.end(buffer);
     });
   },

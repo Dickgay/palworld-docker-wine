@@ -106,7 +106,7 @@ async function searchWorkshop({ q = '', sort = 'trend', page = 1, compat = 'all'
   url.searchParams.set('p', String(page));
   if (q) url.searchParams.set('searchtext', q);
   const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`workshop browse HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`浏览创意工坊失败，HTTP ${res.status}`);
   const html = await res.text();
   // Steam's markup uses hashed class names; the stable signal is the ordered
   // list of filedetails links. Metadata comes from the details API below.
@@ -135,7 +135,7 @@ async function getDetails(ids) {
     body,
     signal: AbortSignal.timeout(20000),
   });
-  if (!res.ok) throw new Error(`details API HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`获取创意工坊详情失败，HTTP ${res.status}`);
   const data = await res.json();
   const details = data.response?.publishedfiledetails || [];
   return details.filter((d) => d.result === 1).map((d) => ({
@@ -197,7 +197,7 @@ async function listInstalled(server) {
         } catch { /* no Info.json — unknown */ }
         result.push({
           dir, kind: 'official',
-          files: ['(official mod system)'],
+          files: ['（官方模组系统）'],
           serverSupported,
           meta: reg[`${server.id}:official:${dir}`] || null,
         });
@@ -229,7 +229,7 @@ async function listInstalled(server) {
           if (Array.isArray(info.InstallRule)) serverSupported = info.InstallRule.some((r) => r && r.IsServer === true);
           meta = Object.entries(reg).find(([k, v]) => k.startsWith(`${server.id}:official:`) && v.packageName === pkg)?.[1] || { title: info.ModName || pkg };
         } catch { /* no Info.json */ }
-        result.push({ dir: pkg, kind: 'official', managed: true, files: ['(managed by game)'], serverSupported, meta });
+        result.push({ dir: pkg, kind: 'official', managed: true, files: ['（由游戏管理）'], serverSupported, meta });
       }
     } catch { /* dir absent */ }
   }
@@ -331,7 +331,7 @@ function startQrLogin(server) {
   const timer = setTimeout(() => {
     if (sess.status === 'starting' || sess.status === 'waiting') {
       sess.status = 'expired';
-      sess.error = 'QR code expired (no scan within 4 minutes). Start again.';
+      sess.error = '二维码已过期，4 分钟内未扫码。请重新获取二维码。';
       try { child.kill('SIGKILL'); } catch { /* gone */ }
     }
   }, 4 * 60 * 1000);
@@ -364,19 +364,19 @@ function startQrLogin(server) {
       if (!sess.username) sess.username = await readStoredSteamUsername(server);
       if (!sess.username) {
         sess.status = 'failed';
-        sess.error = 'Signed in, but could not determine the Steam account name (no stored token found) — please try again.';
+        sess.error = '已登录，但找不到保存的令牌，无法识别 Steam 账号名。请重试。';
         return;
       }
       if (/not available from this account/i.test(sess.output)) {
         sess.status = 'failed';
-        sess.error = `Signed in as ${sess.username}, but this account does not own Palworld — Workshop downloads require ownership.`;
+        sess.error = `已登录 ${sess.username}，但该账号未拥有《幻兽帕鲁》，无法下载创意工坊内容。`;
       } else {
         setSecrets(server.id, { steamUsername: sess.username, steamPassword: null, steamTokenOnly: true, steamVerified: true });
         sess.status = 'success';
       }
     } else {
       sess.status = 'failed';
-      sess.error = 'Sign-in did not complete: ' + sess.output.split('\n').filter(Boolean).slice(-2).join(' | ');
+      sess.error = '未能完成登录，' + sess.output.split('\n').filter(Boolean).slice(-2).join(' | ');
     }
   });
   child.on('error', (e) => { sess.status = 'failed'; sess.error = e.message; });
@@ -399,32 +399,32 @@ async function testSteamLogin(server, { username, password, guardCode }) {
       `-app ${APPID} -pubfile ${probeId} -manifest-only -dir /tmp/pw-login-test`,
       { user: username, pass: password, guardCode }, 180000));
   } catch (e) {
-    if (/timed out/i.test(e.message)) {
-      return { ok: false, reason: 'Timed out waiting for Steam. If a confirmation prompt appeared in your Steam mobile app, approve it and press Sign in again — or use the QR sign-in button instead.' };
+    if (/timed out|命令执行超时/i.test(e.message)) {
+      return { ok: false, reason: '等待 Steam 响应超时。如果手机上的 Steam 应用收到了验证请求，请批准后重新登录，也可以改用扫码登录。' };
     }
     throw e;
   }
   await dockerctl.exec(server.containerName, ['sh', '-c', 'rm -rf /tmp/pw-login-test']).catch(() => {});
   const out = output || '';
   if (/STEAM GUARD/i.test(out) && /is incorrect|invalid/i.test(out)) {
-    return { ok: false, reason: 'Steam Guard code incorrect or expired — request a fresh code and try again.' };
+    return { ok: false, reason: 'Steam 令牌（Steam Guard）验证码有误或已过期，请获取新的验证码后重试。' };
   }
   if (/STEAM GUARD/i.test(out) && code !== 0 && !guardCode) {
-    return { ok: false, needsGuardCode: true, reason: 'Steam Guard is asking for a code (check your email or mobile authenticator), enter it and save again.' };
+    return { ok: false, needsGuardCode: true, reason: '需要 Steam 令牌（Steam Guard）验证码。请查看邮件或手机令牌，输入验证码后重新保存。' };
   }
-  if (/InvalidPassword|password.*incorrect/i.test(out)) return { ok: false, reason: 'Invalid username or password.' };
-  if (/not available from this account/i.test(out)) return { ok: false, reason: 'Login worked, but this account does not own Palworld — Workshop downloads require ownership.' };
+  if (/InvalidPassword|password.*incorrect/i.test(out)) return { ok: false, reason: '用户名或密码错误。' };
+  if (/not available from this account/i.test(out)) return { ok: false, reason: '登录成功，但该账号未拥有《幻兽帕鲁》，无法下载创意工坊内容。' };
   if (code === 0 || /Done!/.test(out)) return { ok: true };
-  return { ok: false, reason: 'Login failed: ' + out.split('\n').filter(Boolean).slice(-3).join(' | ') };
+  return { ok: false, reason: '登录失败，' + out.split('\n').filter(Boolean).slice(-3).join(' | ') };
 }
 
 // ---------------------------------------------------------------- install
 /** Install from Steam Workshop using DepotDownloader inside the game container. */
 async function installFromWorkshop(server, publishedFileId) {
-  if (!/^\d+$/.test(String(publishedFileId))) throw Object.assign(new Error('invalid workshop id'), { status: 400 });
+  if (!/^\d+$/.test(String(publishedFileId))) throw Object.assign(new Error('创意工坊物品 ID 无效'), { status: 400 });
   const creds = steamCreds(server);
   if (!creds) {
-    throw Object.assign(new Error('No Steam account configured. Sign in under Mods → Accounts (the account must own Palworld) — Steam does not allow anonymous Workshop downloads. Alternatively download the mod manually and use the upload installer.'), { status: 400 });
+    throw Object.assign(new Error('尚未配置 Steam 账号。创意工坊不允许匿名下载，请在“模组 → 账号”中登录拥有《幻兽帕鲁》的账号。也可以手动下载模组，再上传安装。'), { status: 400 });
   }
   const [detail] = await getDetails([String(publishedFileId)]).catch(() => [null]);
   const tmp = `/tmp/pw-mod-${publishedFileId}`;
@@ -434,11 +434,11 @@ async function installFromWorkshop(server, publishedFileId) {
   if (code !== 0) {
     await dockerctl.exec(c, ['sh', '-c', `rm -rf '${tmp}'`]).catch(() => {});
     if (/Aborted|ThreadPool|password:/i.test(output || '')) {
-      throw Object.assign(new Error('Steam sign-in token is missing or expired for this server — open Mods → Accounts and sign in again (QR is easiest), then retry the install.'), { status: 400 });
+      throw Object.assign(new Error('此服务器的 Steam 登录令牌缺失或已过期。请在“模组 → 账号”中重新登录后再安装，推荐扫码登录。'), { status: 400 });
     }
     const tail = (output || '').split('\n').filter(Boolean).slice(-3).join(' | ');
-    const hint = /STEAM GUARD/i.test(output) ? ' Steam Guard triggered — re-verify the login under Mods → Accounts with a fresh code.' : '';
-    throw Object.assign(new Error(`Workshop download failed: ${tail}.${hint}`), { status: 502 });
+    const hint = /STEAM GUARD/i.test(output) ? ' 需要 Steam 令牌（Steam Guard）验证。请在“模组 → 账号”中使用新的验证码重新登录。' : '';
+    throw Object.assign(new Error(`创意工坊下载失败，${tail}。${hint}`), { status: 502 });
   }
   // Official-format Workshop mods carry an Info.json; on a Windows-build
   // server (incl. Wine) they install via the official Mods/Workshop system,
@@ -473,7 +473,7 @@ async function installFromWorkshop(server, publishedFileId) {
     const reg = readRegistry();
     reg[`${server.id}:official:${publishedFileId}`] = {
       source: 'workshop', kind: 'official', id: String(publishedFileId), packageName,
-      title: detail?.title || `Workshop item ${publishedFileId}`,
+      title: detail?.title || `创意工坊物品 ${publishedFileId}`,
       url: `https://steamcommunity.com/sharedfiles/filedetails/?id=${publishedFileId}`,
       installedAt: new Date().toISOString(),
     };
@@ -488,15 +488,15 @@ async function installFromWorkshop(server, publishedFileId) {
   if (!pakFiles.length) {
     await dockerctl.exec(c, ['sh', '-c', `rm -rf '${tmp}'`]);
     throw Object.assign(new Error(modPlatform(server) === 'windows'
-      ? 'Download contains neither an official-format Info.json nor pak files — cannot install automatically.'
-      : 'Download succeeded but contains no .pak files — this mod type (UE4SS/Lua/PalSchema) only works on Windows-build servers (e.g. the Wine instance) and cannot run on this native Linux server.'), { status: 400 });
+      ? '下载内容中找不到官方格式的 Info.json 或 .pak 文件，无法自动安装。'
+      : '下载成功，但未找到 .pak 文件。这类模组（UE4SS、Lua、PalSchema）只能用于 Windows 版服务端（含 Wine 环境），无法在当前原生 Linux 服务器上运行。'), { status: 400 });
   }
   const destDir = `${MODS_DIR}/${publishedFileId}`;
   await dockerctl.exec(c, ['sh', '-c', `mkdir -p '${destDir}' && find '${tmp}' -type f \\( -name '*.pak' -o -name '*.utoc' -o -name '*.ucas' \\) -exec mv {} '${destDir}/' \\; && rm -rf '${tmp}'`]);
   const reg = readRegistry();
   reg[`${server.id}:${publishedFileId}`] = {
     source: 'workshop', kind: 'pak', id: String(publishedFileId),
-    title: detail?.title || `Workshop item ${publishedFileId}`,
+    title: detail?.title || `创意工坊物品 ${publishedFileId}`,
     url: `https://steamcommunity.com/sharedfiles/filedetails/?id=${publishedFileId}`,
     installedAt: new Date().toISOString(),
     files: pakFiles.map((f) => path.basename(f)),
@@ -511,7 +511,7 @@ async function installFromWorkshop(server, publishedFileId) {
 async function installFromUpload(server, filename, buffer, modName) {
   const safeName = path.basename(filename).replace(/[^\w.\- ]/g, '_');
   if (!/\.(pak|utoc|ucas)$/i.test(safeName)) {
-    throw Object.assign(new Error('Only .pak, .utoc and .ucas files can be installed on a Linux server. Zip archives: extract locally and upload the pak files.'), { status: 400 });
+    throw Object.assign(new Error('Linux 服务器仅支持安装 .pak、.utoc 和 .ucas 文件。请先在本地解压 ZIP 压缩包，再上传其中的 .pak 文件。'), { status: 400 });
   }
   const dir = (modName || safeName.replace(/\.(pak|utoc|ucas)$/i, '')).replace(/[^\w.\- ]/g, '_');
   const c = server.containerName;
@@ -530,7 +530,7 @@ async function installFromUpload(server, filename, buffer, modName) {
 
 async function removeMod(server, dir, kind = 'pak') {
   const safe = path.basename(dir);
-  if (!safe || safe === '.' || safe === '..' || safe === '(root)') throw Object.assign(new Error('invalid mod dir'), { status: 400 });
+  if (!safe || safe === '.' || safe === '..' || safe === '(root)') throw Object.assign(new Error('模组目录无效'), { status: 400 });
   const reg = readRegistry();
   if (kind === 'official') {
     await dockerctl.exec(server.containerName, ['sh', '-c', `rm -rf ${q(`${OFFICIAL_MODS_DIR}/Workshop/${safe}`)}`]);
@@ -570,9 +570,9 @@ async function nexusReq(apiKey, path) {
     headers: { apikey: apiKey, 'User-Agent': UA, Accept: 'application/json' },
     signal: AbortSignal.timeout(20000),
   });
-  if (res.status === 401) throw Object.assign(new Error('Nexus API key rejected (401) — check the key under Mods → Accounts.'), { status: 400 });
-  if (res.status === 403) throw Object.assign(new Error('Nexus refused the request (403) — direct API downloads require a Nexus Premium account.'), { status: 400 });
-  if (!res.ok) throw new Error(`Nexus API HTTP ${res.status}`);
+  if (res.status === 401) throw Object.assign(new Error('Nexus API 密钥验证失败（401），请在“模组 → 账号”中检查密钥。'), { status: 400 });
+  if (res.status === 403) throw Object.assign(new Error('Nexus 拒绝了请求（403），通过 API 直接下载需要 Nexus Premium 会员账号。'), { status: 400 });
+  if (!res.ok) throw new Error(`Nexus API 请求失败，HTTP ${res.status}`);
   return res.json();
 }
 
@@ -583,9 +583,9 @@ async function validateNexusKey(apiKey) {
 
 async function nexusBrowse(server, feed = 'trending') {
   const s = getSecrets(server.id);
-  if (!s.nexusApiKey) throw Object.assign(new Error('No Nexus API key configured — add it under Mods → Accounts.'), { status: 400 });
+  if (!s.nexusApiKey) throw Object.assign(new Error('尚未配置 Nexus API 密钥，请在“模组 → 账号”中添加。'), { status: 400 });
   const path = { trending: '/games/palworld/mods/trending.json', latest: '/games/palworld/mods/latest_added.json', updated: '/games/palworld/mods/latest_updated.json' }[feed];
-  if (!path) throw Object.assign(new Error('unknown feed'), { status: 400 });
+  if (!path) throw Object.assign(new Error('未知的模组列表类型'), { status: 400 });
   const mods = await nexusReq(s.nexusApiKey, path);
   return mods.filter((m) => m.available !== false && m.status === 'published').map((m) => ({
     id: m.mod_id,
@@ -603,21 +603,21 @@ async function nexusBrowse(server, feed = 'trending') {
 
 /** Premium-only: pick the primary file, get a CDN link, download + install pak content. */
 async function installFromNexus(server, modId) {
-  if (!/^\d+$/.test(String(modId))) throw Object.assign(new Error('invalid mod id'), { status: 400 });
+  if (!/^\d+$/.test(String(modId))) throw Object.assign(new Error('模组 ID 无效'), { status: 400 });
   const s = getSecrets(server.id);
-  if (!s.nexusApiKey) throw Object.assign(new Error('No Nexus API key configured — add it under Mods → Accounts.'), { status: 400 });
-  if (!s.nexusPremium) throw Object.assign(new Error('Direct Nexus downloads are only possible with a Nexus Premium account (their API restriction). Download the mod in your browser and use the upload installer instead.'), { status: 400 });
+  if (!s.nexusApiKey) throw Object.assign(new Error('尚未配置 Nexus API 密钥，请在“模组 → 账号”中添加。'), { status: 400 });
+  if (!s.nexusPremium) throw Object.assign(new Error('Nexus API 仅允许 Premium 会员直接下载。请使用浏览器下载模组，再上传安装。'), { status: 400 });
 
   const info = await nexusReq(s.nexusApiKey, `/games/palworld/mods/${modId}.json`);
   const files = await nexusReq(s.nexusApiKey, `/games/palworld/mods/${modId}/files.json`);
   const main = (files.files || []).find((f) => f.category_name === 'MAIN' || f.is_primary) || (files.files || [])[0];
-  if (!main) throw Object.assign(new Error('Mod has no downloadable files.'), { status: 400 });
+  if (!main) throw Object.assign(new Error('此模组没有可下载的文件。'), { status: 400 });
   if (!/\.(zip|pak)$/i.test(main.file_name)) {
-    throw Object.assign(new Error(`Main file is ${main.file_name} — only .zip and .pak can be auto-installed. Download manually and upload the pak files.`), { status: 400 });
+    throw Object.assign(new Error(`主文件为 ${main.file_name}。仅支持自动安装 .zip 和 .pak 文件，请手动下载后上传 .pak 文件。`), { status: 400 });
   }
   const links = await nexusReq(s.nexusApiKey, `/games/palworld/mods/${modId}/files/${main.file_id}/download_link.json`);
   const uri = links[0]?.URI;
-  if (!uri) throw new Error('Nexus returned no download link.');
+  if (!uri) throw new Error('Nexus 未返回下载链接。');
 
   const c = server.containerName;
   const tmp = `/tmp/pw-nexus-${modId}`;
@@ -632,14 +632,14 @@ async function installFromNexus(server, modId) {
   const pakFiles = found.trim() ? found.trim().split('\n') : [];
   if (!pakFiles.length) {
     await dockerctl.exec(c, ['sh', '-c', `rm -rf ${q(tmp)}`]);
-    throw Object.assign(new Error('Archive contains no .pak files — this mod type only works on Windows servers / clients.'), { status: 400 });
+    throw Object.assign(new Error('压缩包中没有 .pak 文件，此类模组仅支持 Windows 版服务端或客户端。'), { status: 400 });
   }
   const dir = `nexus-${modId}`;
   const destDir = `${MODS_DIR}/${dir}`;
   await dockerctl.exec(c, ['sh', '-c', `mkdir -p ${q(destDir)} && find ${q(tmp)} -type f \\( -name '*.pak' -o -name '*.utoc' -o -name '*.ucas' \\) -exec mv {} ${q(destDir)}/ \\; && rm -rf ${q(tmp)}`]);
   const reg = readRegistry();
   reg[`${server.id}:${dir}`] = {
-    source: 'nexus', id: String(modId), title: info.name || `Nexus mod ${modId}`,
+    source: 'nexus', id: String(modId), title: info.name || `Nexus 模组 ${modId}`,
     url: `https://www.nexusmods.com/palworld/mods/${modId}`,
     installedAt: new Date().toISOString(),
     files: pakFiles.map((f) => path.basename(f)),
@@ -659,7 +659,7 @@ async function installFromNexus(server, modId) {
 const CONFIG_BASENAME_RE = /(config|settings|options)[^/]*\.(json|ini|lua|txt|cfg|yaml|yml)$|\.jsonc$/i;
 
 function modBaseDir(dir, kind) {
-  if (!/^[\w.-]+$/.test(dir)) throw Object.assign(new Error('bad mod dir'), { status: 400 });
+  if (!/^[\w.-]+$/.test(dir)) throw Object.assign(new Error('模组目录无效'), { status: 400 });
   return kind === 'official' ? `${OFFICIAL_MODS_DIR}/Workshop/${dir}` : `${MODS_DIR}/${dir}`;
 }
 
@@ -713,13 +713,13 @@ async function listModConfigs(server, dir, kind) {
 
 async function readModConfig(server, dir, kind, rel) {
   const { files, paths } = await listModConfigs(server, dir, kind);
-  if (!files.includes(rel)) throw Object.assign(new Error('not an editable config file of this mod'), { status: 404 });
+  if (!files.includes(rel)) throw Object.assign(new Error('该文件不属于此模组的可编辑配置文件'), { status: 404 });
   return dockerctl.exec(server.containerName, ['cat', paths[rel]]);
 }
 
 async function writeModConfig(server, dir, kind, rel, content) {
   const { files, paths } = await listModConfigs(server, dir, kind);
-  if (!files.includes(rel)) throw Object.assign(new Error('not an editable config file of this mod'), { status: 404 });
+  if (!files.includes(rel)) throw Object.assign(new Error('该文件不属于此模组的可编辑配置文件'), { status: 404 });
   const full = paths[rel];
   await dockerctl.exec(server.containerName, ['sh', '-c', `cp ${q(full)} ${q(full + '.mgr-bak')}`]);
   await dockerctl.execWriteFile(server.containerName, full, Buffer.from(String(content), 'utf8'));
@@ -761,7 +761,7 @@ async function readSafeMode(server) {
 /** Clear safe-mode and restart so the entrypoint restores the mods. */
 async function exitSafeMode(server) {
   await dockerctl.exec(server.containerName, ['sh', '-c', `rm -f ${SAFE_MODE_MARKER}`]);
-  logModChange(server, 'exit-safe-mode', 'safe-mode', 'Exit safe mode — restore mods', 'system');
+  logModChange(server, 'exit-safe-mode', 'safe-mode', '退出安全模式并恢复模组', 'system');
   await dockerctl.composeRestart(server);
   return { ok: true, safeMode: false };
 }
@@ -769,7 +769,7 @@ async function exitSafeMode(server) {
 /** Force safe-mode on and restart so the entrypoint boots vanilla. */
 async function enterSafeMode(server) {
   await dockerctl.exec(server.containerName, ['sh', '-c', `touch ${SAFE_MODE_MARKER}`]);
-  logModChange(server, 'enter-safe-mode', 'safe-mode', 'Enter safe mode — disable mods', 'system');
+  logModChange(server, 'enter-safe-mode', 'safe-mode', '进入安全模式并禁用模组', 'system');
   await dockerctl.composeRestart(server);
   return { ok: true, safeMode: true };
 }

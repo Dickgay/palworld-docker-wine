@@ -14,7 +14,7 @@ const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 function assertGuid(guid) {
   if (!/^[0-9A-Fa-f]{32}$/.test(guid)) {
-    throw Object.assign(new Error('invalid world GUID'), { status: 400 });
+    throw Object.assign(new Error('世界 GUID 无效'), { status: 400 });
   }
 }
 
@@ -55,7 +55,7 @@ function exportSave(server, guid, res) {
     p.stdout.pipe(res);
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
-    p.on('close', (code) => code === 0 ? resolve() : reject(new Error(err || `tar exit ${code}`)));
+    p.on('close', (code) => code === 0 ? resolve() : reject(new Error(err || `tar 执行失败，退出码为 ${code}`)));
   });
 }
 
@@ -121,8 +121,8 @@ async function migrateSave(fromServer, toServer, guid, opts = {}) {
     dst.stderr.on('data', (d) => { err += d; });
     let pending = 2;
     const done = (codeOk) => { pending--; if (!codeOk.ok) reject(new Error(err || codeOk.msg)); else if (pending === 0) resolve(); };
-    src.on('close', (c) => done({ ok: c === 0, msg: `source tar exit ${c}` }));
-    dst.on('close', (c) => done({ ok: c === 0, msg: `target tar exit ${c}` }));
+    src.on('close', (c) => done({ ok: c === 0, msg: `源服务器打包失败，tar 退出码为 ${c}` }));
+    dst.on('close', (c) => done({ ok: c === 0, msg: `目标服务器解包失败，tar 退出码为 ${c}` }));
   });
   const fin = await finalizeWorldOnServer(toServer, guid, opts);
   return { migrated: fin.finalGuid, sourceGuid: guid, from: fromServer.id, to: toServer.id, hasWorldOption: fin.hasWorldOption, restartRequired: true };
@@ -138,7 +138,7 @@ async function importSave(server, buffer, opts = {}) {
   const guids = top.filter((t) => /^[0-9A-Fa-f]{32}$/.test(t));
   if (guids.length !== 1) {
     await dockerctl.exec(c, ['rm', '-f', tmp]).catch(() => {});
-    throw Object.assign(new Error(`Archive must contain exactly one <WorldGUID>/ folder at its root (found: ${top.join(', ') || 'nothing'}). Export from the manager produces the right format.`), { status: 400 });
+    throw Object.assign(new Error(`压缩包根目录必须只包含一个以世界 GUID 命名的文件夹，当前内容为 ${top.join('、') || '空'}。可使用面板的导出功能生成符合要求的压缩包。`), { status: 400 });
   }
   await dockerctl.exec(c, ['sh', '-c', `mkdir -p ${q(SAVES_DIR)} && tar -xzf ${q(tmp)} -C ${q(SAVES_DIR)} && rm -f ${q(tmp)}`], 600000);
   const fin = await finalizeWorldOnServer(server, guids[0], opts);
