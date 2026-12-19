@@ -1,5 +1,7 @@
 # palworld-docker-wine
 
+[三人服 NAS 安装说明与预构建镜像](docs/nas/README.md) · [构建与发布状态](https://github.com/Dickgay/palworld-docker-wine/actions/workflows/publish.yml)
+
 **Run a fully moddable Palworld dedicated server on any Linux Docker host.**
 
 This image runs the *Windows* build of the Palworld dedicated server under Wine —

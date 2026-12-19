@@ -1,0 +1,49 @@
+name: palworld-wine
+services:
+  palworld-wine:
+    image: yxyu258/palworld-docker-wine:latest
+    container_name: palworld-wine
+    restart: unless-stopped
+    stop_grace_period: 60s
+    ports:
+      - "8211:8211/udp"
+      - "27015:27015/udp"
+    environment:
+      SERVER_NAME: "Palworld Trio"
+      SERVER_PASSWORD: "REPLACE_GAME_PASSWORD"
+      ADMIN_PASSWORD: "REPLACE_ADMIN_PASSWORD"
+      PLAYERS: 3
+      COMMUNITY: "False"
+      REST_API_ENABLED: "True"
+      REST_API_PORT: 8212
+      UPDATE_ON_BOOT: "false"
+      AUTO_UPDATE_ENABLED: "false"
+      QUERY_PORT: 27015
+      USE_BACKUP_SAVE_DATA: "False"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - palworld_data:/palworld
+
+  manager:
+    image: yxyu258/palworld-wine-manager:latest
+    container_name: palworld-wine-manager
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8220:8220" # Set the NAS LAN IP for trusted LAN access only.
+    environment:
+      MANAGER_PASSWORD: "REPLACE_PANEL_PASSWORD"
+      WINE_IMAGE: "yxyu258/palworld-docker-wine:latest"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./docker-compose.yml:/stacks/palworld/docker-compose.yml
+      - manager_config:/app/config
+      - manager_data:/app/data
+      - managed_stacks:/stacks/managed
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  palworld_data:
+  manager_config:
+  manager_data:
+  managed_stacks:
