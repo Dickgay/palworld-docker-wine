@@ -11,7 +11,7 @@ const { loadServers, saveServers } = require('./config');
  */
 const STACKS_DIR = process.env.MANAGER_STACKS_DIR || '/stacks/managed';
 const NATIVE_IMAGE = process.env.NATIVE_IMAGE || 'thijsvanloef/palworld-server-docker:latest';
-const WINE_IMAGE = process.env.WINE_IMAGE || 'palworld-wine-test:latest';
+const WINE_IMAGE = process.env.WINE_IMAGE || 'palworld-docker-wine:latest';
 
 function assertProvisioningAvailable() {
   if (!fs.existsSync(STACKS_DIR)) {

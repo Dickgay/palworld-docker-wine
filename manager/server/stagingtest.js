@@ -21,7 +21,7 @@ const { STACKS_DIR } = require('./provision');
 const PROJECT = 'pw-staging-test';
 const CONTAINER = 'palworld-staging-test';
 const VOLUME = 'pw_staging_test_data';            // external, created/destroyed here
-const IMAGE = 'palworld-wine-test:latest';
+const IMAGE = process.env.WINE_IMAGE || 'palworld-docker-wine:latest';
 const STACK_DIR = path.join(STACKS_DIR, 'staging-test');
 const COMPOSE_FILE = path.join(STACK_DIR, 'docker-compose.yml');
 const GAME_PORT = 18211, REST_PORT = 18212, QUERY_PORT = 27017, REST_INTERNAL = 8212;
