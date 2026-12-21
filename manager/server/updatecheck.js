@@ -28,7 +28,8 @@ async function latestBuildid() {
 
 async function installedBuildid(containerName, startedAt) {
   const cached = installedCache.get(containerName);
-  if (cached && cached.startedAt === startedAt) return cached.buildid;
+  // SteamCMD removes the manifest during boot, then temporarily writes build 0.
+  if (cached && cached.startedAt === startedAt && Date.now() - cached.at < 60000) return cached.buildid;
   let buildid = null;
   try {
     const out = await dockerctl.exec(containerName,
@@ -36,7 +37,8 @@ async function installedBuildid(containerName, startedAt) {
     const m = out.match(/"buildid"\s*"(\d+)"/);
     buildid = m ? m[1] : null;
   } catch { /* container mid-boot or acf missing (failed update) */ }
-  installedCache.set(containerName, { startedAt, buildid });
+  if (!buildid || buildid === '0') return null;
+  installedCache.set(containerName, { startedAt, buildid, at: Date.now() });
   return buildid;
 }
 

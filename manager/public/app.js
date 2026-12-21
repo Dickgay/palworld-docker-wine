@@ -866,6 +866,7 @@ async function renderMods(v, s) {
       </p>
       <button class="btn primary" id="exit-safe-mode">恢复模组并退出安全模式</button>
     </div>` : ''}
+    <div id="workshop-updates" hidden></div>
     <div class="drift-banner" id="mods-platform-banner">
       ℹ️ <b>Linux 服务器</b> 仅支持 <b>pak 格式</b> 的模组。幻兽帕鲁官方创意工坊模组系统（UE4SS、Lua、PalSchema 等）仅支持 Windows。安装时会检查文件，没有 pak 文件的模组将无法安装。模组加载目录为
       <span class="mono">Pal/Content/Paks/~mods</span>，重启服务器后生效。
@@ -1364,6 +1365,7 @@ async function loadInstalledMods(s) {
     const el = $('#mods-installed');
     if (!el) return;
     state.steamCreds = data.steamCredsConfigured;
+    if (s.flavor === 'wine' && state.serverId === s.id) loadWorkshopUpdates(s);
     state.modPlatform = data.modPlatform || 'linux';
     // Platform-aware banner + filters
     const banner = $('#mods-platform-banner');

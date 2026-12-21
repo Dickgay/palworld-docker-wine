@@ -33,6 +33,8 @@ function pendingModChanges(server, containerStartedAt) {
  */
 
 const APPID = 1623730;
+// Some Workshop authors export Info.json with the UTF-8 byte-order mark.
+const parseInfo = text => JSON.parse(text.replace(/^\uFEFF/, ''));
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) palworld-manager';
 const MODS_DIR = '/palworld/Pal/Content/Paks/~mods';
 // Official mod system (Windows server builds, incl. Wine-hosted)
@@ -139,7 +141,9 @@ async function getDetails(ids) {
   const data = await res.json();
   const details = data.response?.publishedfiledetails || [];
   return details.filter((d) => d.result === 1).map((d) => ({
-    id: d.publishedfileid,
+    id: String(d.publishedfileid),
+    manifest: typeof d.hcontent_file === 'string' ? d.hcontent_file : null,
+    appId: Number(d.consumer_app_id),
     title: d.title,
     description: (d.description || '').slice(0, 600),
     preview: d.preview_url,
@@ -189,7 +193,7 @@ async function listInstalled(server) {
         // client-only mods (HUD overlays etc.) are inert on a dedicated server.
         let serverSupported = null;
         try {
-          const info = JSON.parse(await dockerctl.exec(server.containerName,
+          const info = parseInfo(await dockerctl.exec(server.containerName,
             ['cat', `${OFFICIAL_MODS_DIR}/Workshop/${dir}/Info.json`]));
           if (Array.isArray(info.InstallRule)) {
             serverSupported = info.InstallRule.some((r) => r && r.IsServer === true);
@@ -212,7 +216,7 @@ async function listInstalled(server) {
       for (const r of result) {
         if (r.kind !== 'official') continue;
         try {
-          const info = JSON.parse(await dockerctl.exec(server.containerName,
+          const info = parseInfo(await dockerctl.exec(server.containerName,
             ['cat', `${OFFICIAL_MODS_DIR}/Workshop/${r.dir}/Info.json`]));
           if (info.PackageName) workshopPkgs.add(info.PackageName);
         } catch { /* ignore */ }
@@ -224,7 +228,7 @@ async function listInstalled(server) {
         let serverSupported = null;
         let meta = null;
         try {
-          const info = JSON.parse(await dockerctl.exec(server.containerName,
+          const info = parseInfo(await dockerctl.exec(server.containerName,
             ['cat', `${OFFICIAL_MODS_DIR}/ManagedMods/${pkg}/Info.json`]));
           if (Array.isArray(info.InstallRule)) serverSupported = info.InstallRule.some((r) => r && r.IsServer === true);
           meta = Object.entries(reg).find(([k, v]) => k.startsWith(`${server.id}:official:`) && v.packageName === pkg)?.[1] || { title: info.ModName || pkg };
@@ -449,13 +453,16 @@ async function installFromWorkshop(server, publishedFileId) {
     const modRoot = infoJson.replace(/\/Info\.json$/, '');
     let packageName = null, dependencies = [], serverSupported = null;
     try {
-      const info = JSON.parse(await dockerctl.exec(c, ['cat', infoJson]));
+      const info = parseInfo(await dockerctl.exec(c, ['cat', infoJson]));
       packageName = info.PackageName || null;
       dependencies = Array.isArray(info.Dependencies) ? info.Dependencies : [];
       if (Array.isArray(info.InstallRule)) {
         serverSupported = info.InstallRule.some((r) => r && r.IsServer === true);
       }
-    } catch { /* ignore */ }
+    } catch { /* rejected below */ }
+    if (typeof packageName !== 'string' || !/^[\w-][\w.-]*$/.test(packageName)) {
+      throw Object.assign(new Error('模组包名无效，已保留旧版'), { status: 400 });
+    }
     // Loader runtimes (UE4SS/PalSchema) are Workshop items themselves — on a
     // dedicated server they must be installed explicitly. Flag missing ones.
     const reg0 = readRegistry();
@@ -469,7 +476,7 @@ async function installFromWorkshop(server, publishedFileId) {
     await dockerctl.exec(c, ['sh', '-c', `
       touch ${q(ini)}
       grep -q "bGlobalEnableMod=" ${q(ini)} || echo "bGlobalEnableMod=True" >> ${q(ini)}
-      ${packageName ? `grep -q "ActiveModList=${packageName}" ${q(ini)} || echo "ActiveModList=${packageName}" >> ${q(ini)}` : 'true'}`]);
+      ${packageName ? `grep -Fq "ActiveModList=${packageName}" ${q(ini)} || echo "ActiveModList=${packageName}" >> ${q(ini)}` : 'true'}`]);
     const reg = readRegistry();
     reg[`${server.id}:official:${publishedFileId}`] = {
       source: 'workshop', kind: 'official', id: String(publishedFileId), packageName,
@@ -677,7 +684,7 @@ async function modConfigRoots(server, dir, kind) {
     let pkg = null;
     for (const infoPath of [`${modBaseDir(dir, kind)}/Info.json`, `${OFFICIAL_MODS_DIR}/ManagedMods/${dir}/Info.json`]) {
       try {
-        const info = JSON.parse(await dockerctl.exec(server.containerName, ['cat', infoPath]));
+        const info = parseInfo(await dockerctl.exec(server.containerName, ['cat', infoPath]));
         if (info.PackageName) { pkg = info.PackageName; break; }
       } catch { /* try next */ }
     }
@@ -730,7 +737,7 @@ async function writeModConfig(server, dir, kind, rel, content) {
   let deployedSync = false;
   if (kind === 'official' && /^PalSchema\//i.test(rel)) {
     try {
-      const info = JSON.parse(await dockerctl.exec(server.containerName, ['cat', `${modBaseDir(dir, kind)}/Info.json`]));
+      const info = parseInfo(await dockerctl.exec(server.containerName, ['cat', `${modBaseDir(dir, kind)}/Info.json`]));
       if (info.PackageName) {
         const deployed = `${OFFICIAL_MODS_DIR}/NativeMods/UE4SS/Mods/PalSchema/mods/${info.PackageName}/${rel.replace(/^PalSchema\//i, '')}`;
         const exists = await dockerctl.exec(server.containerName, ['sh', '-c', `[ -f ${q(deployed)} ] && echo yes || echo no`]);
@@ -775,6 +782,7 @@ async function enterSafeMode(server) {
 }
 
 module.exports = {
+  parseInfo, runDepotDownloader, readRegistry, writeRegistry,
   searchWorkshop, getDetails, listInstalled, installFromWorkshop, installFromUpload, removeMod,
   steamCreds, testSteamLogin, validateNexusKey, nexusBrowse, installFromNexus,
   startQrLogin, qrLoginStatus, modPlatform, readStoredSteamUsername, pendingModChanges,

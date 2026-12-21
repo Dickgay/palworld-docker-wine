@@ -11,6 +11,7 @@ const { setSecrets, secretsStatus } = require('./secrets');
 const { updateStatus } = require('./updatecheck');
 const stagingtest = require('./stagingtest');
 
+const workshop = require('./workshop');
 const app = express();
 app.use(express.json({ limit: '1mb' })); // mod config edits can exceed the 100kb default
 
@@ -31,6 +32,20 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => {
   res.status(e.status || 500).json({ error: e.message, details: e.details });
 });
+
+// Steam Workshop updates are asynchronous and independent of SteamCMD game updates.
+app.use('/api/servers/:id', workshop.guard);
+const workshopPath = '/api/servers/:id/workshop-updates';
+app.get(workshopPath, wrap(async (req, res) => res.json(workshop.status(getServer(req.params.id)))));
+app.put(workshopPath, wrap(async (req, res) => res.json(workshop.configure(getServer(req.params.id), req.body || {}))));
+app.post(workshopPath, wrap(async (req, res) => {
+  const server = getServer(req.params.id);
+  const { mode, id } = req.body || {};
+  if (!['check', 'apply', 'recover'].includes(mode)) return res.status(400).json({ error: '更新操作无效' });
+  const task = workshop.start(server, mode, id);
+  task?.catch(() => console.error('模组更新状态写入失败', server.id));
+  res.status(202).json(workshop.status(server));
+}));
 
 // ---- server provisioning ----------------------------------------------------
 const provision = require('./provision');
@@ -236,6 +251,7 @@ app.post('/api/servers/:id/saves/import', express.raw({ type: '*/*', limit: '2gb
 // same-GUID world on the target; a target restart is needed to load it.
 app.post('/api/saves/migrate', wrap(async (req, res) => {
   const { from, to, guid, restart, countdownSeconds = 0, message, assignNewGuid, stripWorldOption } = req.body || {};
+  if (workshop.jobs.has(from) || workshop.jobs.has(to)) return res.status(409).json({ error: '模组更新中，请稍后迁移' });
   const fromServer = getServer(from), toServer = getServer(to);
   if (from === to) { const e = new Error('源服务器和目标服务器不能相同'); e.status = 400; throw e; }
   const result = await saves.migrateSave(fromServer, toServer, guid, { assignNewGuid: Boolean(assignNewGuid), removeWorldOption: Boolean(stripWorldOption) });
@@ -456,5 +472,6 @@ app.get('/api/servers/:id/deploy-history', wrap(async (req, res) => {
   res.json(readHistory('deploys').filter((h) => h.serverId === req.params.id));
 }));
 
+workshop.schedule();
 const port = loadServers().managerPort || 8220;
 app.listen(port, () => console.log(`帕鲁管理面板正在监听端口 ${port}`));

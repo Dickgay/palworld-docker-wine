@@ -31,6 +31,10 @@ jobs:
           set -euo pipefail
           test -n "$HUB_USER"
           bash -n entrypoint.sh
+          bash -n manager/server/workshop.sh
+          (cd manager && npm ci --ignore-scripts --no-audit --no-fund && node --test test/*.test.js)
+          # Build context must not contain the runner's node_modules.
+          mv manager/node_modules "$RUNNER_TEMP/manager-test-deps"
           docker compose config --quiet
           docker compose -f docs/nas/docker-compose.yml config --quiet
           build() {
